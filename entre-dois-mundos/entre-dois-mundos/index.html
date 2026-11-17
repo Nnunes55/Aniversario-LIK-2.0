@@ -1,87 +1,147 @@
-<!DOCTYPE html>
+```html
+<!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#17152d">
-  <meta name="description" content="Uma aventura feita com carinho para Likeily.">
-  <title>Entre Dois Mundos — para Bombom</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-  <div class="stars" aria-hidden="true"></div>
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="Início">♥ <span>ENTRE DOIS MUNDOS</span></a>
-    <div class="hud">
-      <span id="heart-count">♥ 0</span>
-      <button id="music-toggle" class="small-button" type="button" aria-pressed="false">♫ Música: off</button>
-    </div>
-  </header>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#17152d" />
+    <meta
+      name="description"
+      content="Uma aventura feita com carinho para Likeily."
+    />
+    <title>Entre Dois Mundos — para Bombom</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="stars" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Início"
+        >♥ <span>ENTRE DOIS MUNDOS</span></a
+      >
+      <div class="hud">
+        <span id="heart-count">♥ 0</span>
+        <button
+          id="music-toggle"
+          class="small-button"
+          type="button"
+          aria-pressed="false"
+        >
+          ♫ Música: off
+        </button>
+      </div>
+    </header>
 
-  <main id="game" class="game-shell">
-    <section id="intro-screen" class="screen intro-screen active">
-      <div class="pixel-cloud cloud-one"></div><div class="pixel-cloud cloud-two"></div>
-      <div class="intro-card panel">
-        <p class="eyebrow">UMA AVENTURA FEITA SÓ PARA VOCÊ</p>
-        <div class="big-heart" aria-hidden="true">♥</div>
-        <h1>ENTRE<br>DOIS MUNDOS</h1>
-        <p class="subtitle">Uma história que encurtou a distância.</p>
-        <p class="intro-copy">Oi, Bombom. Prepare-se para uma pequena viagem por alguns dos meus momentos favoritos. O destino? A nossa história. ✨</p>
-        <button id="start-button" class="pixel-button" type="button">COMEÇAR A AVENTURA <span>▶</span></button>
-        <p class="tiny-note">feito com carinho para Likeily</p>
-      </div>
-      <div class="ground"></div>
-    </section>
+    <main id="game" class="game-shell">
+      <section id="intro-screen" class="screen intro-screen active">
+        <div class="pixel-cloud cloud-one"></div>
+        <div class="pixel-cloud cloud-two"></div>
+        <div class="intro-card panel">
+          <p class="eyebrow">UMA AVENTURA FEITA SÓ PARA VOCÊ</p>
+          <div class="big-heart" aria-hidden="true">♥</div>
+          <h1>ENTRE<br />DOIS MUNDOS</h1>
+          <p class="subtitle">Uma história que encurtou a distância.</p>
+          <p class="intro-copy">
+            Oi, Bombom. Prepare-se para uma pequena viagem por alguns dos meus
+            momentos favoritos. O destino? A nossa história. ✨
+          </p>
+          <button id="start-button" class="pixel-button" type="button">
+            COMEÇAR A AVENTURA <span>▶</span>
+          </button>
+          <p class="tiny-note">feito com carinho para Likeily</p>
+        </div>
+        <div class="ground"></div>
+      </section>
 
-    <section id="story-screen" class="screen story-screen" aria-live="polite">
-      <div class="chapter-heading">
-        <p id="chapter-kicker" class="eyebrow">PRÓLOGO</p>
-        <h2 id="chapter-title">Dois lugares, uma conexão</h2>
-        <p id="chapter-subtitle" class="subtitle"></p>
-      </div>
-      <div class="progress-wrap">
-        <div class="progress-track"><div id="progress-fill"></div></div>
-        <span id="progress-label">1 / 6</span>
-      </div>
-      <article class="story-card panel">
-        <div id="scene-art" class="scene-art" aria-hidden="true"><span>✦</span></div>
-        <div class="story-content">
-          <p id="story-text"></p>
-          <div id="memory-extra" class="memory-extra"></div>
-          <div id="chapter-interaction" class="interaction"></div>
-          <div class="story-actions">
-            <button id="back-button" class="text-button" type="button">← voltar</button>
-            <button id="next-button" class="pixel-button" type="button">CONTINUAR <span>▶</span></button>
+      <section id="story-screen" class="screen story-screen" aria-live="polite">
+        <div class="chapter-heading">
+          <p id="chapter-kicker" class="eyebrow">PRÓLOGO</p>
+          <h2 id="chapter-title">Dois lugares, uma conexão</h2>
+          <p id="chapter-subtitle" class="subtitle"></p>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-track"><div id="progress-fill"></div></div>
+          <span id="progress-label">1 / 6</span>
+        </div>
+        <article class="story-card panel">
+          <div id="scene-art" class="scene-art" aria-hidden="true">
+            <span>✦</span>
           </div>
-        </div>
-      </article>
-    </section>
+          <div class="story-content">
+            <p id="story-text"></p>
+            <div id="memory-extra" class="memory-extra"></div>
+            <div id="chapter-interaction" class="interaction"></div>
+            <div class="story-actions">
+              <button id="back-button" class="text-button" type="button">
+                ← voltar
+              </button>
+              <button id="next-button" class="pixel-button" type="button">
+                CONTINUAR <span>▶</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      </section>
 
-    <section id="ending-screen" class="screen ending-screen" aria-live="polite">
-      <div class="ending-card panel">
-        <p class="eyebrow">MISSÃO CONCLUÍDA</p>
-        <div class="big-heart">♥</div>
-        <h2>FELIZ ANIVERSÁRIO,<br>BOMBOM!</h2>
-        <p class="subtitle">E essa é só a primeira temporada da nossa história.</p>
-        <div class="letter">
-          <p>Likeily,</p>
-          <p>Às vezes eu penso em como tudo começou de um jeito tão simples: uma dúvida de trabalho, uma ajuda sua, uma conversa que foi ficando cada vez mais especial.</p>
-          <p>Entre quilômetros, viagens, risadas, paisagens e momentos que eu quero guardar para sempre, você foi se tornando uma parte muito bonita da minha vida.</p>
-          <p>Obrigado por cada instante, por cada convite, por cada conversa e por me deixar conhecer um pouco mais do seu mundo — e por também conhecer o meu.</p>
-          <p>Que a gente ainda tenha muitos caminhos para percorrer, lugares para descobrir e histórias para contar. Eu quero continuar escolhendo viver tudo isso ao seu lado.</p>
-          <p class="signature">Com todo meu carinho,<br>seu Nathan ♥</p>
+      <section
+        id="ending-screen"
+        class="screen ending-screen"
+        aria-live="polite"
+      >
+        <div class="ending-card panel">
+          <p class="eyebrow">MISSÃO CONCLUÍDA</p>
+          <div class="big-heart">♥</div>
+          <h2>FELIZ ANIVERSÁRIO,<br />BOMBOM!</h2>
+          <p class="subtitle">
+            E essa é só a primeira temporada da nossa história.
+          </p>
+          <div class="letter">
+            <p>Likeily,</p>
+            <p>
+              Às vezes eu penso em como tudo começou de um jeito tão simples:
+              uma dúvida de trabalho, uma ajuda sua, uma conversa que foi
+              ficando cada vez mais especial.
+            </p>
+            <p>
+              Entre quilômetros, viagens, risadas, paisagens e momentos que eu
+              quero guardar para sempre, você foi se tornando uma parte muito
+              bonita da minha vida.
+            </p>
+            <p>
+              Obrigado por cada instante, por cada convite, por cada conversa e
+              por me deixar conhecer um pouco mais do seu mundo — e por também
+              conhecer o meu.
+            </p>
+            <p>
+              Que a gente ainda tenha muitos caminhos para percorrer, lugares
+              para descobrir e histórias para contar. Eu quero continuar
+              escolhendo viver tudo isso ao seu lado.
+            </p>
+            <p class="signature">Com todo meu carinho,<br />seu Nathan ♥</p>
+          </div>
+          <button id="replay-button" class="pixel-button" type="button">
+            JOGAR NOVAMENTE ↻
+          </button>
         </div>
-        <button id="replay-button" class="pixel-button" type="button">JOGAR NOVAMENTE ↻</button>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
 
-  <footer class="footer"><span>♥</span> feito em pixels, lembranças e carinho <span>♥</span></footer>
-  <audio id="background-music" src="assets/music/nossa-musica.mp3" loop preload="none"></audio>
-  <script src="js/chapters.js"></script>
-  <script src="js/game.js"></script>
-</body>
+    <footer class="footer">
+      <span>♥</span> feito em pixels, lembranças e carinho <span>♥</span>
+    </footer>
+
+    <audio
+      id="background-music"
+      src="assets/music/nossa-musica.mp3"
+      preload="none"
+    ></audio>
+
+    <script src="js/chapters.js"></script>
+    <script src="js/game.js"></script>
+  </body>
 </html>
