@@ -57,6 +57,32 @@
         </div>
         <div class="ground"></div>
       </section>
+      
+      <section id="world-screen" class="screen world-screen">
+        <div class="world-heading">
+          <p class="eyebrow">FASE 01 · ONDE TUDO COMEÇOU</p>
+          <h2>Um encontro inesperado</h2>
+          <p>Explore o escritório e descubra onde nossa história começou.</p>
+        </div>
+
+        <div class="game-frame">
+          <canvas
+            id="game-canvas"
+            width="640"
+            height="384"
+            aria-label="Mapa do escritório. Use as setas ou WASD para movimentar o personagem."
+          ></canvas>
+        </div>
+
+        <div class="game-instructions">
+          <span>↑ ↓ ← →</span>
+          <span>ou WASD para andar</span>
+        </div>
+
+        <p class="world-message">
+          Explore o escritório. Em breve você encontrará uma lembrança especial. ♥
+        </p>
+      </section>
 
       <section id="story-screen" class="screen story-screen" aria-live="polite">
         <div class="chapter-heading">
@@ -142,6 +168,7 @@
     ></audio>
 
     <script src="js/chapters.js"></script>
+    <script src="js/world.js"></script>
     <script src="js/game.js"></script>
   </body>
 </html>

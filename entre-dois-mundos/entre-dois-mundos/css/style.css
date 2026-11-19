@@ -83,3 +83,66 @@ h2 { font-size:clamp(16px, 3vw, 25px); color:#6c579c; }
   .story-screen { padding-top:12px; }.scene-art { min-height:145px; font-size:58px; }
   #story-text { font-size:15px; }.pixel-button { font-size:8px; padding:13px 10px; }
 }
+
+/* ===== MUNDO DO JOGO ===== */
+
+.world-screen {
+  padding: 20px 0 45px;
+  text-align: center;
+}
+
+.world-heading {
+  margin-bottom: 24px;
+}
+
+.world-heading h2 {
+  margin: 12px 0;
+}
+
+.world-heading p {
+  color: var(--pink-light);
+}
+
+.game-frame {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  border: 5px solid #fff;
+  box-shadow:
+    0 0 0 4px #8c78bd,
+    9px 10px 0 var(--shadow);
+  background: #344c42;
+  overflow: hidden;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.game-instructions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+  color: var(--pink-light);
+  font-weight: 800;
+}
+
+.game-instructions span:first-child {
+  padding: 8px 12px;
+  background: #30294f;
+  border: 1px solid #8b7ab4;
+  border-radius: 5px;
+  font-family: monospace;
+}
+
+.world-message {
+  color: var(--cream);
+  margin-top: 18px;
+  font-weight: 700;
+}

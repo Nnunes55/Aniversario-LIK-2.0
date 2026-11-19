@@ -69,7 +69,9 @@ function renderInteraction(chapter) {
   host.append(title, list, feedback);
   if (answered.has(currentChapter)) feedback.textContent = quiz.success;
 }
-$("start-button").addEventListener("click", () => renderChapter(0));
+$("start-button").addEventListener("click", () => {
+  startWorld();
+});
 $("next-button").addEventListener("click", () => {
   if (currentChapter < chapters.length - 1) renderChapter(currentChapter + 1);
   else showScreen("ending");
