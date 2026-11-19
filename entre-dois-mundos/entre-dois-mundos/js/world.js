@@ -1,3 +1,60 @@
+let audioContext = null;
+let stepTimer = 0;
+
+function setupFootsteps() {
+  if (!audioContext) {
+    audioContext = new (
+      window.AudioContext || window.webkitAudioContext
+    )();
+  }
+
+  if (audioContext.state === "suspended") {
+    audioContext.resume();
+  }
+}
+
+function playFootstep() {
+  if (!audioContext || audioContext.state !== "running") return;
+
+  const duration = 0.07;
+  const bufferSize = Math.floor(audioContext.sampleRate * duration);
+
+  const buffer = audioContext.createBuffer(
+    1,
+    bufferSize,
+    audioContext.sampleRate
+  );
+
+  const data = buffer.getChannelData(0);
+
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+  }
+
+  const source = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  const volume = audioContext.createGain();
+
+  source.buffer = buffer;
+  filter.type = "lowpass";
+  filter.frequency.value = 450;
+
+  volume.gain.setValueAtTime(0.0001, audioContext.currentTime);
+  volume.gain.exponentialRampToValueAtTime(
+    0.12,
+    audioContext.currentTime + 0.01
+  );
+  volume.gain.exponentialRampToValueAtTime(
+    0.0001,
+    audioContext.currentTime + duration
+  );
+
+  source.connect(filter);
+  filter.connect(volume);
+  volume.connect(audioContext.destination);
+
+  source.start();
+}
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -19,21 +76,22 @@ let animationId = null;
 
 // Obstáculos do escritório
 const obstacles = [
-  // Paredes externas
+  // Limites do mapa
   { x: 0, y: 0, width: 640, height: 32 },
   { x: 0, y: 352, width: 640, height: 32 },
   { x: 0, y: 0, width: 32, height: 384 },
   { x: 608, y: 0, width: 32, height: 384 },
 
-  // Mesas
-  { x: 112, y: 96, width: 96, height: 48 },
-  { x: 320, y: 96, width: 96, height: 48 },
-  { x: 112, y: 224, width: 96, height: 48 },
-  { x: 320, y: 224, width: 96, height: 48 },
+  // Bancos do aeroporto
+  { x: 112, y: 105, width: 96, height: 30 },
+  { x: 272, y: 105, width: 96, height: 30 },
 
-  // Armários
-  { x: 480, y: 64, width: 64, height: 32 },
-  { x: 480, y: 288, width: 64, height: 32 }
+  // Pilares
+  { x: 80, y: 48, width: 24, height: 24 },
+  { x: 400, y: 48, width: 24, height: 24 },
+
+  // Carro no estacionamento
+  { x: 430, y: 205, width: 112, height: 64 }
 ];
 
 // Detecta colisão entre dois retângulos
@@ -132,29 +190,73 @@ function drawPlant(x, y) {
 
 // Desenha o escritório inteiro
 function drawMap() {
-  drawFloor();
-  drawWalls();
+  // Piso interno do aeroporto
+  ctx.fillStyle = "#c6b49b";
+  ctx.fillRect(32, 32, 576, 160);
 
-  drawDesk(112, 96);
-  drawDesk(320, 96);
-  drawDesk(112, 224);
-  drawDesk(320, 224);
+  // Piso externo / estacionamento
+  ctx.fillStyle = "#55566c";
+  ctx.fillRect(32, 192, 576, 160);
 
-  drawCabinet(480, 64);
-  drawCabinet(480, 288);
+  // Piso quadriculado do terminal
+  for (let y = 32; y < 192; y += 32) {
+    for (let x = 32; x < 608; x += 32) {
+      ctx.fillStyle =
+        ((x + y) / 32) % 2 === 0 ? "#d7c5a9" : "#c6b49b";
+      ctx.fillRect(x, y, 32, 32);
+    }
+  }
 
-  drawPlant(48, 48);
-  drawPlant(544, 160);
+  // Paredes do terminal
+  ctx.fillStyle = "#514765";
+  ctx.fillRect(0, 0, 640, 32);
+  ctx.fillRect(0, 0, 32, 384);
+  ctx.fillRect(608, 0, 32, 384);
 
-  // Porta de entrada
-  ctx.fillStyle = "#44324e";
-  ctx.fillRect(32, 160, 8, 64);
+  // Vidraças do aeroporto
+  ctx.fillStyle = "#6e9ba9";
+  ctx.fillRect(32, 32, 576, 10);
 
-  ctx.fillStyle = "#d9b76f";
-  ctx.fillRect(34, 186, 4, 4);
+  ctx.fillStyle = "#a8d6d9";
+  for (let x = 48; x < 600; x += 64) {
+    ctx.fillRect(x, 45, 4, 115);
+  }
+
+  // Bancos de espera
+  drawAirportBench(112, 105);
+  drawAirportBench(272, 105);
+
+  // Pilares
+  drawAirportPillar(80, 48);
+  drawAirportPillar(400, 48);
+
+  // Faixas de estacionamento
+  ctx.fillStyle = "#e5d28d";
+  ctx.fillRect(420, 190, 132, 3);
+  ctx.fillRect(420, 282, 132, 3);
+
+  // Faixa de pedestres
+  for (let x = 48; x < 180; x += 24) {
+    ctx.fillStyle = "#eee9d8";
+    ctx.fillRect(x, 250, 14, 35);
+  }
+
+  // Carro onde Likeily está esperando
+  drawCar(430, 205);
+
+  // Placa de chegada
+  ctx.fillStyle = "#33364f";
+  ctx.fillRect(205, 55, 170, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "10px monospace";
+  ctx.fillText("DESEMBARQUE", 220, 74);
 }
 
 // Desenha o personagem
+let walking = false;
+let walkFrame = 0;
+
 function drawPlayer() {
   const x = Math.round(player.x);
   const y = Math.round(player.y);
@@ -182,18 +284,39 @@ function drawPlayer() {
 
   // Braços
   ctx.fillStyle = "#f0b58e";
-  ctx.fillRect(x, y + 13, 3, 7);
-  ctx.fillRect(x + 13, y + 13, 3, 7);
 
-  // Calças
+  const armOffset = walking ? (walkFrame ? 2 : -2) : 0;
+
+  ctx.fillRect(x, y + 13 + armOffset, 3, 7);
+  ctx.fillRect(x + 13, y + 13 - armOffset, 3, 7);
+
+  // Pernas animadas
   ctx.fillStyle = "#353b5b";
-  ctx.fillRect(x + 3, y + 20, 4, 4);
-  ctx.fillRect(x + 9, y + 20, 4, 4);
+
+  if (walking && walkFrame === 0) {
+    ctx.fillRect(x + 3, y + 20, 4, 5);
+    ctx.fillRect(x + 9, y + 20, 4, 2);
+  } else if (walking && walkFrame === 1) {
+    ctx.fillRect(x + 3, y + 20, 4, 2);
+    ctx.fillRect(x + 9, y + 20, 4, 5);
+  } else {
+    ctx.fillRect(x + 3, y + 20, 4, 4);
+    ctx.fillRect(x + 9, y + 20, 4, 4);
+  }
 
   // Sapatos
   ctx.fillStyle = "#292433";
-  ctx.fillRect(x + 2, y + 23, 5, 2);
-  ctx.fillRect(x + 9, y + 23, 5, 2);
+
+  if (walking && walkFrame === 0) {
+    ctx.fillRect(x + 2, y + 24, 6, 2);
+    ctx.fillRect(x + 9, y + 22, 5, 2);
+  } else if (walking && walkFrame === 1) {
+    ctx.fillRect(x + 2, y + 22, 5, 2);
+    ctx.fillRect(x + 8, y + 24, 6, 2);
+  } else {
+    ctx.fillRect(x + 2, y + 24, 5, 2);
+    ctx.fillRect(x + 9, y + 24, 5, 2);
+  }
 }
 
 // Verifica se o personagem pode ocupar determinada posição
@@ -209,7 +332,7 @@ function canMoveTo(x, y) {
 }
 
 // Atualiza a movimentação
-function updatePlayer() {
+function updatePlayer(deltaTime) {
   let dx = 0;
   let dy = 0;
 
@@ -218,7 +341,6 @@ function updatePlayer() {
   if (keys.has("ArrowUp") || keys.has("w")) dy--;
   if (keys.has("ArrowDown") || keys.has("s")) dy++;
 
-  // Normaliza a diagonal para manter a mesma velocidade
   if (dx !== 0 && dy !== 0) {
     dx *= 0.707;
     dy *= 0.707;
@@ -227,14 +349,27 @@ function updatePlayer() {
   const nextX = player.x + dx * player.speed;
   const nextY = player.y + dy * player.speed;
 
-  // Movimento horizontal
   if (canMoveTo(nextX, player.y)) {
     player.x = nextX;
   }
 
-  // Movimento vertical
   if (canMoveTo(player.x, nextY)) {
     player.y = nextY;
+  }
+
+  walking = dx !== 0 || dy !== 0;
+
+  if (walking) {
+    stepTimer += deltaTime;
+
+    if (stepTimer >= 230) {
+      walkFrame = walkFrame === 0 ? 1 : 0;
+      playFootstep();
+      stepTimer = 0;
+    }
+  } else {
+    stepTimer = 0;
+    walkFrame = 2;
   }
 }
 
@@ -261,7 +396,9 @@ function startWorld() {
   player.x = 64;
   player.y = 160;
 
+  setupFootsteps();
   gameStarted = true;
+  lastFrameTime = 0;
 
   if (animationId) {
     cancelAnimationFrame(animationId);
@@ -292,3 +429,55 @@ window.addEventListener("blur", () => keys.clear());
 
 // Disponibiliza a função para o game.js
 window.startWorld = startWorld;
+
+function drawAirportBench(x, y) {
+  ctx.fillStyle = "#614a43";
+  ctx.fillRect(x, y + 22, 96, 8);
+
+  ctx.fillStyle = "#98736a";
+  ctx.fillRect(x, y, 96, 20);
+
+  ctx.fillStyle = "#473a40";
+  ctx.fillRect(x + 8, y + 27, 6, 12);
+  ctx.fillRect(x + 82, y + 27, 6, 12);
+}
+
+function drawAirportPillar(x, y) {
+  ctx.fillStyle = "#77758d";
+  ctx.fillRect(x, y, 24, 24);
+
+  ctx.fillStyle = "#aaa5bc";
+  ctx.fillRect(x + 4, y + 4, 16, 16);
+}
+
+function drawCar(x, y) {
+  // Sombra
+  ctx.fillStyle = "#333344";
+  ctx.fillRect(x + 8, y + 48, 100, 12);
+
+  // Rodas
+  ctx.fillStyle = "#242431";
+  ctx.fillRect(x + 16, y + 42, 20, 16);
+  ctx.fillRect(x + 78, y + 42, 20, 16);
+
+  // Carroceria
+  ctx.fillStyle = "#a85e88";
+  ctx.fillRect(x, y + 15, 112, 34);
+
+  ctx.fillStyle = "#d78db2";
+  ctx.fillRect(x + 15, y, 82, 28);
+
+  // Vidros
+  ctx.fillStyle = "#8bc6d2";
+  ctx.fillRect(x + 22, y + 4, 30, 20);
+  ctx.fillRect(x + 57, y + 4, 30, 20);
+
+  // Faróis
+  ctx.fillStyle = "#ffe7a3";
+  ctx.fillRect(x + 106, y + 24, 6, 9);
+
+  // Coração no carro
+  ctx.fillStyle = "#ffe0eb";
+  ctx.font = "16px serif";
+  ctx.fillText("♥", x + 48, y + 43);
+}
