@@ -392,7 +392,9 @@ function drawPlayer() {
   ctx.fillRect(x + 2, y + 21, 13, 4);
 
   // Cabelo
-  ctx.fillStyle = "#51372e";
+  ctx.fillStyle = window.selectedCharacter === "likeily"
+  ? "#57352e"
+  : "#51372e";
   ctx.fillRect(x + 3, y, 10, 7);
 
   // Rosto
@@ -405,7 +407,9 @@ function drawPlayer() {
   ctx.fillRect(x + 10, y + 8, 2, 2);
 
   // Camiseta
-  ctx.fillStyle = "#5579b9";
+  ctx.fillStyle = window.selectedCharacter === "likeily"
+  ? "#d78db2"
+  : "#5579b9";
   ctx.fillRect(x + 2, y + 12, 12, 8);
 
   // Braços
@@ -527,39 +531,44 @@ function gameLoop(timestamp = 0) {
 
 // Inicia o mundo
 
-function startWorld() {
-  document.getElementById("intro-screen").classList.remove("active");
-  document.getElementById("story-screen").classList.remove("active");
-  document.getElementById("ending-screen").classList.remove("active");
 
+function startWorld() {
+  // Esconde todas as telas
+  document.querySelectorAll(".screen").forEach(screen => {
+    screen.classList.remove("active");
+  });
+
+  // Mostra somente a tela do jogo
   document.getElementById("world-screen").classList.add("active");
 
-  // Posição inicial do jogador
+  // Reinicia o jogador
   player.x = 64;
   player.y = 160;
 
-  // Reinicia as interações
   nearCar = false;
   dialogueOpen = false;
 
-  // Limpa os controles
+  walking = false;
+  walkFrame = 0;
+  stepTimer = 0;
+
   keys.clear();
 
-  // Inicializa o áudio
   setupFootsteps();
 
-  // Reinicia o tempo
   lastFrameTime = 0;
-
   gameStarted = true;
 
   if (animationId) {
     cancelAnimationFrame(animationId);
   }
 
-  // Inicia o jogo
+  // Centraliza a visualização no início
+  window.scrollTo(0, 0);
+
   animationId = requestAnimationFrame(gameLoop);
 }
+
 
 
 // Controles do teclado

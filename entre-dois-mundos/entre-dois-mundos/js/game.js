@@ -70,7 +70,7 @@ function renderInteraction(chapter) {
   if (answered.has(currentChapter)) feedback.textContent = quiz.success;
 }
 $("start-button").addEventListener("click", () => {
-  startWorld();
+  showCharacterSelection();
 });
 $("next-button").addEventListener("click", () => {
   if (currentChapter < chapters.length - 1) renderChapter(currentChapter + 1);
@@ -100,3 +100,45 @@ $("music-toggle").addEventListener("click", async () => {
   }
 });
 updateHud();
+
+
+let selectedCharacter = null;
+
+function showCharacterSelection() {
+  document.getElementById("intro-screen").classList.remove("active");
+  document.getElementById("story-screen").classList.remove("active");
+  document.getElementById("ending-screen").classList.remove("active");
+  document.getElementById("world-screen").classList.remove("active");
+
+  document.getElementById("character-screen").classList.add("active");
+
+  selectedCharacter = null;
+  window.selectedCharacter = null;
+
+  document.querySelectorAll(".character-card").forEach(card => {
+    card.classList.remove("selected");
+  });
+
+  document.getElementById("confirm-character").disabled = true;
+}
+
+document.querySelectorAll(".character-card").forEach(card => {
+  card.addEventListener("click", () => {
+    document.querySelectorAll(".character-card").forEach(item => {
+      item.classList.remove("selected");
+    });
+
+    card.classList.add("selected");
+
+    selectedCharacter = card.dataset.character;
+    window.selectedCharacter = selectedCharacter;
+
+    document.getElementById("confirm-character").disabled = false;
+  });
+});
+
+document.getElementById("confirm-character").addEventListener("click", () => {
+  if (!selectedCharacter) return;
+
+  startWorld();
+});
