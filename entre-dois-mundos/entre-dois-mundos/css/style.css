@@ -103,23 +103,31 @@ h2 { font-size:clamp(16px, 3vw, 25px); color:#6c579c; }
   color: var(--pink-light);
 }
 
+
 .game-frame {
   width: 100%;
-  max-width: 640px;
+  max-width: 1152px;
   margin: 0 auto;
+
   border: 5px solid #fff;
+  border-radius: 8px;
+
   box-shadow:
     0 0 0 4px #8c78bd,
     9px 10px 0 var(--shadow);
+
   background: #344c42;
   overflow: hidden;
 }
+
 
 #game-canvas {
   display: block;
   width: 100%;
   height: auto;
+
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .game-instructions {
@@ -145,4 +153,52 @@ h2 { font-size:clamp(16px, 3vw, 25px); color:#6c579c; }
   color: var(--cream);
   margin-top: 18px;
   font-weight: 700;
+}
+
+
+/* ===== TELA MAIOR DO JOGO ===== */
+
+#world-screen {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  box-sizing: border-box;
+}
+
+/* Área do mapa */
+#game-canvas {
+  display: block;
+
+  width: 100%;
+  max-width: 1152px;
+  height: auto;
+
+  margin: 0 auto;
+
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+
+  border: 6px solid #e9d5ff;
+  box-sizing: border-box;
+
+  box-shadow: 8px 8px 0 #100d20;
+}
+
+/* Permite que o jogo ocupe mais espaço */
+.game-shell:has(#world-screen.active) {
+  width: 100%;
+  max-width: 1400px;
+}
+
+/* Responsividade */
+@media (max-width: 768px) {
+  #world-screen {
+    padding: 12px 8px 24px;
+  }
+
+  #game-canvas {
+    width: 100%;
+    border-width: 4px;
+  }
 }
