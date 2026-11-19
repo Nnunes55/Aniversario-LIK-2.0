@@ -1,6 +1,9 @@
 let audioContext = null;
 let stepTimer = 0;
 
+let nearCar = false;
+let dialogueOpen = false;
+
 function setupFootsteps() {
   if (!audioContext) {
     audioContext = new (
@@ -73,6 +76,7 @@ const keys = new Set();
 
 let gameStarted = false;
 let animationId = null;
+let lastFrameTime = 0;
 
 // Obstáculos do escritório
 const obstacles = [
@@ -188,6 +192,48 @@ function drawPlant(x, y) {
   ctx.fillRect(x + 13, y, 6, 9);
 }
 
+const npcs = [
+  { x: 220, y: 145, shirt: "#6389b9", hair: "#49352e" },
+  { x: 390, y: 145, shirt: "#a66d91", hair: "#332c35" },
+  { x: 550, y: 130, shirt: "#648d70", hair: "#806044" }
+];
+
+function drawNPC(npc) {
+  const x = npc.x;
+  const y = npc.y;
+
+  // Sombra
+  ctx.fillStyle = "#655b57";
+  ctx.fillRect(x + 2, y + 21, 13, 4);
+
+  // Cabelo
+  ctx.fillStyle = npc.hair;
+  ctx.fillRect(x + 3, y, 10, 7);
+
+  // Rosto
+  ctx.fillStyle = "#f0b58e";
+  ctx.fillRect(x + 4, y + 5, 8, 7);
+
+  // Olhos
+  ctx.fillStyle = "#382c36";
+  ctx.fillRect(x + 5, y + 8, 2, 2);
+  ctx.fillRect(x + 10, y + 8, 2, 2);
+
+  // Corpo
+  ctx.fillStyle = npc.shirt;
+  ctx.fillRect(x + 2, y + 12, 12, 9);
+
+  // Braços
+  ctx.fillStyle = "#f0b58e";
+  ctx.fillRect(x, y + 13, 3, 7);
+  ctx.fillRect(x + 13, y + 13, 3, 7);
+
+  // Pernas
+  ctx.fillStyle = "#353b5b";
+  ctx.fillRect(x + 3, y + 21, 4, 4);
+  ctx.fillRect(x + 9, y + 21, 4, 4);
+}
+
 // Desenha o escritório inteiro
 function drawMap() {
   // Piso interno do aeroporto
@@ -236,10 +282,10 @@ function drawMap() {
   ctx.fillRect(420, 282, 132, 3);
 
   // Faixa de pedestres
-  for (let x = 48; x < 180; x += 24) {
-    ctx.fillStyle = "#eee9d8";
-    ctx.fillRect(x, 250, 14, 35);
-  }
+        for (let y = 205; y < 310; y += 22) {
+        ctx.fillStyle = "#eee9d8";
+        ctx.fillRect(365, y, 38, 14);
+    }
 
   // Carro onde Likeily está esperando
   drawCar(430, 205);
@@ -248,10 +294,90 @@ function drawMap() {
   ctx.fillStyle = "#33364f";
   ctx.fillRect(205, 55, 170, 30);
 
+  // Passageiros aguardando no aeroporto
+  npcs.forEach(drawNPC);  
+
   ctx.fillStyle = "#ffffff";
   ctx.font = "10px monospace";
   ctx.fillText("DESEMBARQUE", 220, 74);
 }
+
+function checkCarProximity() {
+  const playerCenterX = player.x + player.width / 2;
+  const playerCenterY = player.y + player.height / 2;
+
+  const car = {
+    x: 430,
+    y: 205,
+    width: 112,
+    height: 64
+  };
+
+  const closestX = Math.max(
+    car.x,
+    Math.min(playerCenterX, car.x + car.width)
+  );
+
+  const closestY = Math.max(
+    car.y,
+    Math.min(playerCenterY, car.y + car.height)
+  );
+
+  const distance = Math.hypot(
+    playerCenterX - closestX,
+    playerCenterY - closestY
+  );
+
+  nearCar = distance < 38;
+}
+
+function drawInteractionPrompt() {
+  if (!nearCar || dialogueOpen) return;
+
+  const x = 430;
+  const y = 165;
+
+  // Fundo do aviso
+  ctx.fillStyle = "#302747";
+  ctx.fillRect(x - 12, y, 136, 28);
+
+  // Borda
+  ctx.strokeStyle = "#f4c2dd";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x - 12, y, 136, 28);
+
+  // Texto
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 11px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("APERTE ESPAÇO", x + 56, y + 18);
+  ctx.textAlign = "left";
+}
+
+function drawDialogue() {
+  if (!dialogueOpen) return;
+
+  // Caixa de diálogo
+  ctx.fillStyle = "#28213f";
+  ctx.fillRect(45, 270, 550, 70);
+
+  ctx.strokeStyle = "#f4c2dd";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(45, 270, 550, 70);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 11px monospace";
+  ctx.fillText("UMA LEMBRANÇA ESPECIAL", 60, 291);
+
+  ctx.font = "11px monospace";
+  ctx.fillText("Você chegou... e ela estava ali,", 60, 310);
+  ctx.fillText("esperando por você no carro. ♥", 60, 326);
+
+  ctx.fillStyle = "#f4c2dd";
+  ctx.font = "9px monospace";
+  ctx.fillText("APERTE ESPAÇO PARA FECHAR", 390, 330);
+}
+
 
 // Desenha o personagem
 let walking = false;
@@ -374,18 +500,33 @@ function updatePlayer(deltaTime) {
 }
 
 // Loop principal
-function gameLoop() {
+
+function gameLoop(timestamp = 0) {
   if (!gameStarted) return;
 
-  updatePlayer();
+  // Calcula o tempo entre os frames
+  const deltaTime = Math.min(timestamp - lastFrameTime, 50);
+  lastFrameTime = timestamp;
 
+  // Atualiza o personagem apenas uma vez
+  updatePlayer(deltaTime);
+
+  // Verifica proximidade do carro
+  checkCarProximity();
+
+  // Desenha o cenário
   drawMap();
   drawPlayer();
+  drawInteractionPrompt();
+  drawDialogue();
 
+  // Próximo frame
   animationId = requestAnimationFrame(gameLoop);
 }
 
+
 // Inicia o mundo
+
 function startWorld() {
   document.getElementById("intro-screen").classList.remove("active");
   document.getElementById("story-screen").classList.remove("active");
@@ -393,21 +534,36 @@ function startWorld() {
 
   document.getElementById("world-screen").classList.add("active");
 
+  // Posição inicial do jogador
   player.x = 64;
   player.y = 160;
 
+  // Reinicia as interações
+  nearCar = false;
+  dialogueOpen = false;
+
+  // Limpa os controles
+  keys.clear();
+
+  // Inicializa o áudio
   setupFootsteps();
-  gameStarted = true;
+
+  // Reinicia o tempo
   lastFrameTime = 0;
+
+  gameStarted = true;
 
   if (animationId) {
     cancelAnimationFrame(animationId);
   }
 
-  gameLoop();
+  // Inicia o jogo
+  animationId = requestAnimationFrame(gameLoop);
 }
 
+
 // Controles do teclado
+
 document.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
 
@@ -416,6 +572,22 @@ document.addEventListener("keydown", event => {
   ) {
     event.preventDefault();
     keys.add(event.key.startsWith("Arrow") ? event.key : key);
+  }
+
+  if (event.code === "Space") {
+    event.preventDefault();
+
+    // Evita repetir a interação enquanto segura a tecla
+    if (event.repeat || !gameStarted) return;
+
+    if (dialogueOpen) {
+      dialogueOpen = false;
+      return;
+    }
+
+    if (nearCar) {
+      dialogueOpen = true;
+    }
   }
 });
 
@@ -426,6 +598,7 @@ document.addEventListener("keyup", event => {
 });
 
 window.addEventListener("blur", () => keys.clear());
+
 
 // Disponibiliza a função para o game.js
 window.startWorld = startWorld;
@@ -450,34 +623,69 @@ function drawAirportPillar(x, y) {
   ctx.fillRect(x + 4, y + 4, 16, 16);
 }
 
+
 function drawCar(x, y) {
-  // Sombra
+  // Sombra do veículo
   ctx.fillStyle = "#333344";
-  ctx.fillRect(x + 8, y + 48, 100, 12);
+  ctx.fillRect(x + 8, y + 48, 100, 14);
 
-  // Rodas
+  // Pneus
   ctx.fillStyle = "#242431";
-  ctx.fillRect(x + 16, y + 42, 20, 16);
-  ctx.fillRect(x + 78, y + 42, 20, 16);
+  ctx.fillRect(x + 13, y + 5, 13, 17);
+  ctx.fillRect(x + 13, y + 42, 13, 17);
+  ctx.fillRect(x + 86, y + 5, 13, 17);
+  ctx.fillRect(x + 86, y + 42, 13, 17);
 
-  // Carroceria
-  ctx.fillStyle = "#a85e88";
-  ctx.fillRect(x, y + 15, 112, 34);
+  // Carroceria cinza
+  ctx.fillStyle = "#777d87";
+  ctx.fillRect(x + 5, y + 7, 102, 49);
 
-  ctx.fillStyle = "#d78db2";
-  ctx.fillRect(x + 15, y, 82, 28);
+  // Contorno superior
+  ctx.fillStyle = "#aeb4bd";
+  ctx.fillRect(x + 10, y + 4, 92, 5);
 
-  // Vidros
+  // Capô
+  ctx.fillStyle = "#aeb4bd";
+  ctx.fillRect(x + 94, y + 14, 12, 34);
+
+  // Teto
+  ctx.fillStyle = "#9299a3";
+  ctx.fillRect(x + 30, y + 9, 53, 45);
+
+  // Para-brisa dianteiro
   ctx.fillStyle = "#8bc6d2";
-  ctx.fillRect(x + 22, y + 4, 30, 20);
-  ctx.fillRect(x + 57, y + 4, 30, 20);
+  ctx.fillRect(x + 84, y + 13, 13, 37);
 
-  // Faróis
-  ctx.fillStyle = "#ffe7a3";
-  ctx.fillRect(x + 106, y + 24, 6, 9);
+  // Vidro traseiro
+  ctx.fillStyle = "#8bc6d2";
+  ctx.fillRect(x + 15, y + 14, 12, 35);
 
-  // Coração no carro
-  ctx.fillStyle = "#ffe0eb";
-  ctx.font = "16px serif";
-  ctx.fillText("♥", x + 48, y + 43);
+  // Vidros laterais
+  ctx.fillStyle = "#78aebc";
+  ctx.fillRect(x + 37, y + 12, 19, 39);
+  ctx.fillRect(x + 60, y + 12, 18, 39);
+
+  // Separação das janelas
+  ctx.fillStyle = "#555d69";
+  ctx.fillRect(x + 57, y + 12, 3, 39);
+
+  // Faróis dianteiros
+  ctx.fillStyle = "#fff0b5";
+  ctx.fillRect(x + 105, y + 14, 4, 9);
+  ctx.fillRect(x + 105, y + 41, 4, 9);
+
+  // Lanternas traseiras
+  ctx.fillStyle = "#d95d72";
+  ctx.fillRect(x + 5, y + 13, 5, 10);
+  ctx.fillRect(x + 5, y + 42, 5, 10);
+
+  // Retrovisores
+  ctx.fillStyle = "#777d87";
+  ctx.fillRect(x + 75, y, 9, 8);
+  ctx.fillRect(x + 75, y + 54, 9, 8);
+
+  // Símbolo Honda
+  ctx.fillStyle = "#e5e5e5";
+  ctx.font = "bold 10px monospace";
+  ctx.fillText("H", x + 96, y + 34);
 }
