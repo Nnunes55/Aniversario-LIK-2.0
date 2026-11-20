@@ -225,47 +225,39 @@ function drawPlant(x, y) {
   ctx.fillRect(x + 13, y, 6, 9);
 }
 
-const npcs = [
-  { x: 220, y: 145, shirt: "#6389b9", hair: "#49352e" },
-  { x: 390, y: 145, shirt: "#a66d91", hair: "#332c35" },
-  { x: 550, y: 130, shirt: "#648d70", hair: "#806044" }
-];
 
-function drawNPC(npc) {
-  const x = npc.x;
-  const y = npc.y;
+function drawCustomNPC() {
+  if (!npc1Sprite.complete || !npc1Sprite.naturalWidth) {
+    return;
+  }
 
-  // Sombra
-  ctx.fillStyle = "#655b57";
-  ctx.fillRect(x + 2, y + 21, 13, 4);
+  // Posição do NPC no aeroporto
+  const x = 220;
+  const y = 60;
 
-  // Cabelo
-  ctx.fillStyle = npc.hair;
-  ctx.fillRect(x + 3, y, 10, 7);
+  // Tamanho visual
+  const width = 150;
+  const height = 150;
 
-  // Rosto
-  ctx.fillStyle = "#f0b58e";
-  ctx.fillRect(x + 4, y + 5, 8, 7);
+  ctx.imageSmoothingEnabled = false;
 
-  // Olhos
-  ctx.fillStyle = "#382c36";
-  ctx.fillRect(x + 5, y + 8, 2, 2);
-  ctx.fillRect(x + 10, y + 8, 2, 2);
+  // Usa o primeiro quadro do spritesheet
+  const frameWidth = npc1Sprite.naturalHeight;
+  const frameHeight = npc1Sprite.naturalHeight;
 
-  // Corpo
-  ctx.fillStyle = npc.shirt;
-  ctx.fillRect(x + 2, y + 12, 12, 9);
-
-  // Braços
-  ctx.fillStyle = "#f0b58e";
-  ctx.fillRect(x, y + 13, 3, 7);
-  ctx.fillRect(x + 13, y + 13, 3, 7);
-
-  // Pernas
-  ctx.fillStyle = "#353b5b";
-  ctx.fillRect(x + 3, y + 21, 4, 4);
-  ctx.fillRect(x + 9, y + 21, 4, 4);
+  ctx.drawImage(
+    npc1Sprite,
+    0,
+    0,
+    frameWidth,
+    frameHeight,
+    x,
+    y,
+    width,
+    height
+  );
 }
+
 
 // Desenha o escritório inteiro
 function drawMap() {
@@ -328,7 +320,7 @@ function drawMap() {
   ctx.fillRect(205, 55, 170, 30);
 
   // Passageiros aguardando no aeroporto
-  npcs.forEach(drawNPC);  
+  drawCustomNPC();
 
   ctx.fillStyle = "#ffffff";
   ctx.font = "10px monospace";
@@ -567,6 +559,18 @@ function drawPlayer() {
   );
 }
 
+
+const npc1Sprite = new Image();
+
+npc1Sprite.onload = () => {
+  console.log("NPC1 carregado com sucesso!");
+};
+
+npc1Sprite.onerror = () => {
+  console.error("Erro ao carregar NPC1:", npc1Sprite.src);
+};
+
+npc1Sprite.src = "./assets/characters/sprintes/NPC1.png";
 
 
 // Verifica se o personagem pode ocupar determinada posição
