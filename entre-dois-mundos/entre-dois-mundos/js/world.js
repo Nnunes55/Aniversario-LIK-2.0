@@ -62,6 +62,28 @@ function playFootstep() {
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 
+
+const likeilySprite = new Image();
+likeilySprite.src = "./assets/characters/sprites/likeily.png";
+likeilySprite.onload = () => {
+  console.log(
+    "Sprite carregado!",
+    likeilySprite.naturalWidth,
+    likeilySprite.naturalHeight
+  );
+};
+
+likeilySprite.onerror = () => {
+  console.error("Erro ao carregar o sprite da Likeily!");
+};
+
+// O spritesheet tem dois quadros lado a lado
+const LIKEILY_FRAMES = 2;
+
+// Não suavizar os pixels
+ctx.imageSmoothingEnabled = false;
+
+
 const TILE = 32;
 
 const player = {
@@ -383,71 +405,158 @@ function drawDialogue() {
 let walking = false;
 let walkFrame = 0;
 
-function drawPlayer() {
-  const x = Math.round(player.x);
-  const y = Math.round(player.y);
 
-  // Sombra
-  ctx.fillStyle = "#594a4b";
-  ctx.fillRect(x + 2, y + 21, 13, 4);
+function drawDefaultPlayer() {
+  const x = Math.round(player.x) - 4;
+  const y = Math.round(player.y) - 6;
 
-  // Cabelo
-  ctx.fillStyle = window.selectedCharacter === "likeily"
-  ? "#57352e"
-  : "#51372e";
-  ctx.fillRect(x + 3, y, 10, 7);
+  const isLikeily = window.selectedCharacter === "likeily";
 
-  // Rosto
-  ctx.fillStyle = "#f0b58e";
-  ctx.fillRect(x + 4, y + 5, 8, 7);
+  const skin = "#f0b58e";
+  const hair = isLikeily ? "#57352e" : "#392820";
+  const shirt = isLikeily ? "#d78db2" : "#5579b9";
+  const shirtLight = isLikeily ? "#f0b1d0" : "#789bd4";
+  const pants = isLikeily ? "#55466b" : "#353b5b";
 
-  // Olhos
-  ctx.fillStyle = "#382c36";
-  ctx.fillRect(x + 5, y + 8, 2, 2);
-  ctx.fillRect(x + 10, y + 8, 2, 2);
+  const legOffset = walking
+    ? (walkFrame === 0 ? 2 : -2)
+    : 0;
 
-  // Camiseta
-  ctx.fillStyle = window.selectedCharacter === "likeily"
-  ? "#d78db2"
-  : "#5579b9";
-  ctx.fillRect(x + 2, y + 12, 12, 8);
+  // Sombra no chão
+  ctx.fillStyle = "rgba(30, 25, 40, 0.35)";
+  ctx.fillRect(x + 4, y + 29, 17, 4);
 
-  // Braços
-  ctx.fillStyle = "#f0b58e";
-
-  const armOffset = walking ? (walkFrame ? 2 : -2) : 0;
-
-  ctx.fillRect(x, y + 13 + armOffset, 3, 7);
-  ctx.fillRect(x + 13, y + 13 - armOffset, 3, 7);
-
-  // Pernas animadas
-  ctx.fillStyle = "#353b5b";
-
-  if (walking && walkFrame === 0) {
-    ctx.fillRect(x + 3, y + 20, 4, 5);
-    ctx.fillRect(x + 9, y + 20, 4, 2);
-  } else if (walking && walkFrame === 1) {
-    ctx.fillRect(x + 3, y + 20, 4, 2);
-    ctx.fillRect(x + 9, y + 20, 4, 5);
-  } else {
-    ctx.fillRect(x + 3, y + 20, 4, 4);
-    ctx.fillRect(x + 9, y + 20, 4, 4);
+  // Cabelo comprido da Likeily, atrás do corpo
+  if (isLikeily) {
+    ctx.fillStyle = hair;
+    ctx.fillRect(x + 3, y + 5, 19, 21);
+    ctx.fillStyle = "#795043";
+    ctx.fillRect(x + 4, y + 10, 3, 13);
   }
+
+  // Pernas
+  ctx.fillStyle = pants;
+  ctx.fillRect(x + 6, y + 23, 6, 7 + legOffset);
+  ctx.fillRect(x + 14, y + 23, 6, 7 - legOffset);
 
   // Sapatos
   ctx.fillStyle = "#292433";
+  ctx.fillRect(x + 5, y + 29 + legOffset, 8, 3);
+  ctx.fillRect(x + 13, y + 29 - legOffset, 8, 3);
 
-  if (walking && walkFrame === 0) {
-    ctx.fillRect(x + 2, y + 24, 6, 2);
-    ctx.fillRect(x + 9, y + 22, 5, 2);
-  } else if (walking && walkFrame === 1) {
-    ctx.fillRect(x + 2, y + 22, 5, 2);
-    ctx.fillRect(x + 8, y + 24, 6, 2);
+  // Braços
+  ctx.fillStyle = skin;
+  ctx.fillRect(x + 2, y + 15 - legOffset, 4, 9);
+  ctx.fillRect(x + 20, y + 15 + legOffset, 4, 9);
+
+  // Camiseta
+  ctx.fillStyle = shirt;
+  ctx.fillRect(x + 5, y + 14, 16, 12);
+
+  // Iluminação da roupa
+  ctx.fillStyle = shirtLight;
+  ctx.fillRect(x + 7, y + 15, 3, 8);
+
+  // Gola
+  ctx.fillStyle = "#e9c9b5";
+  ctx.fillRect(x + 10, y + 13, 6, 3);
+
+  // Rosto
+  ctx.fillStyle = skin;
+  ctx.fillRect(x + 6, y + 4, 14, 12);
+
+  // Orelhas
+  ctx.fillStyle = "#d99b7c";
+  ctx.fillRect(x + 4, y + 9, 2, 4);
+  ctx.fillRect(x + 20, y + 9, 2, 4);
+
+  // Cabelo
+  ctx.fillStyle = hair;
+  ctx.fillRect(x + 5, y + 1, 16, 6);
+  ctx.fillRect(x + 4, y + 4, 4, 7);
+
+  // Brilho no cabelo
+  ctx.fillStyle = isLikeily ? "#946759" : "#654638";
+  ctx.fillRect(x + 9, y + 2, 7, 2);
+
+  // Olhos
+  ctx.fillStyle = "#302631";
+  ctx.fillRect(x + 9, y + 10, 2, 2);
+  ctx.fillRect(x + 16, y + 10, 2, 2);
+
+  if (isLikeily) {
+    // Mechas laterais
+    ctx.fillStyle = hair;
+    ctx.fillRect(x + 4, y + 6, 4, 16);
+    ctx.fillRect(x + 19, y + 6, 4, 16);
+
+    // Bochechas
+    ctx.fillStyle = "#e58d91";
+    ctx.fillRect(x + 7, y + 12, 2, 2);
+    ctx.fillRect(x + 18, y + 12, 2, 2);
   } else {
-    ctx.fillRect(x + 2, y + 24, 5, 2);
-    ctx.fillRect(x + 9, y + 24, 5, 2);
+    // Barba do Nathan
+    ctx.fillStyle = "#392820";
+    ctx.fillRect(x + 7, y + 13, 12, 4);
+    ctx.fillRect(x + 9, y + 17, 8, 2);
+
+    // Bigode
+    ctx.fillRect(x + 10, y + 12, 6, 2);
+
+    // Sobrancelhas
+    ctx.fillRect(x + 8, y + 8, 4, 1);
+    ctx.fillRect(x + 15, y + 8, 4, 1);
   }
 }
+
+function drawPlayer() {
+  const isLikeily = true;
+
+  // Se Nathan foi escolhido, mantém o personagem antigo
+  if (!isLikeily) {
+    drawDefaultPlayer();
+    return;
+  }
+
+  // Aguarda o sprite carregar
+  if (!likeilySprite.complete || !likeilySprite.naturalWidth) {
+    drawDefaultPlayer();
+    return;
+  }
+
+  // Cada quadro ocupa metade da largura da imagem
+  const frameWidth = likeilySprite.naturalWidth / LIKEILY_FRAMES;
+  const frameHeight = likeilySprite.naturalHeight;
+
+  // Alterna entre os dois quadros quando estiver andando
+  const frame = walking ? walkFrame % LIKEILY_FRAMES : 0;
+
+  // Tamanho visual do personagem no mapa
+  const drawWidth = 40;
+  const drawHeight = 40;
+
+  // Centraliza o sprite sobre a posição original do jogador
+  const drawX = Math.round(player.x + player.width / 2 - drawWidth / 2);
+  const drawY = Math.round(player.y + player.height - drawHeight);
+
+  ctx.drawImage(
+    likeilySprite,
+
+    // Recorte do quadro no spritesheet
+    frame * frameWidth,
+    0,
+    frameWidth,
+    frameHeight,
+
+    // Posição e tamanho na tela
+    drawX,
+    drawY,
+    drawWidth,
+    drawHeight
+  );
+}
+
+
 
 // Verifica se o personagem pode ocupar determinada posição
 function canMoveTo(x, y) {
@@ -533,6 +642,9 @@ function gameLoop(timestamp = 0) {
 
 
 function startWorld() {
+
+  console.log("Personagem escolhido:", window.selectedCharacter);
+  console.log("Sprite da Likeily:", likeilySprite.src);
   // Esconde todas as telas
   document.querySelectorAll(".screen").forEach(screen => {
     screen.classList.remove("active");

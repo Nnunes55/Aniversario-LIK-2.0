@@ -137,8 +137,14 @@ document.querySelectorAll(".character-card").forEach(card => {
   });
 });
 
+
 document.getElementById("confirm-character").addEventListener("click", () => {
   if (!selectedCharacter) return;
 
-  startWorld();
+  // Envia o personagem escolhido para o world.js
+  window.selectedCharacter = selectedCharacter;
+
+  // Inicia o aeroporto
+  window.startWorld();
 });
+
