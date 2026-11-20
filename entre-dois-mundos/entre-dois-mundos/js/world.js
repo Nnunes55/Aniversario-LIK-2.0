@@ -226,37 +226,39 @@ function drawPlant(x, y) {
 }
 
 
-function drawCustomNPC() {
-  if (!npc1Sprite.complete || !npc1Sprite.naturalWidth) {
-    return;
-  }
 
-  // Posição do NPC no aeroporto
-  const x = 220;
-  const y = 60;
-
-  // Tamanho visual
-  const width = 150;
-  const height = 150;
-
+function drawCustomNPCs() {
   ctx.imageSmoothingEnabled = false;
 
-  // Usa o primeiro quadro do spritesheet
-  const frameWidth = npc1Sprite.naturalHeight;
-  const frameHeight = npc1Sprite.naturalHeight;
+  customNPCs.forEach(npc => {
+    const sprite = npc.sprite;
 
-  ctx.drawImage(
-    npc1Sprite,
-    0,
-    0,
-    frameWidth,
-    frameHeight,
-    x,
-    y,
-    width,
-    height
-  );
+    if (!sprite.complete || !sprite.naturalWidth) {
+      return;
+    }
+
+    // Tamanho visual de cada NPC
+    const width = 120;
+    const height = 120;
+
+    // Primeiro quadro de cada spritesheet
+    const frameWidth = sprite.naturalHeight;
+    const frameHeight = sprite.naturalHeight;
+
+    ctx.drawImage(
+      sprite,
+      0,
+      0,
+      frameWidth,
+      frameHeight,
+      npc.x,
+      npc.y,
+      width,
+      height
+    );
+  });
 }
+
 
 
 // Desenha o escritório inteiro
@@ -320,7 +322,7 @@ function drawMap() {
   ctx.fillRect(205, 55, 170, 30);
 
   // Passageiros aguardando no aeroporto
-  drawCustomNPC();
+  drawCustomNPCs();
 
   ctx.fillStyle = "#ffffff";
   ctx.font = "10px monospace";
@@ -560,17 +562,31 @@ function drawPlayer() {
 }
 
 
-const npc1Sprite = new Image();
 
-npc1Sprite.onload = () => {
-  console.log("NPC1 carregado com sucesso!");
-};
+const npcSprites = [];
 
-npc1Sprite.onerror = () => {
-  console.error("Erro ao carregar NPC1:", npc1Sprite.src);
-};
+for (let i = 1; i <= 3; i++) {
+  const sprite = new Image();
 
-npc1Sprite.src = "./assets/characters/sprintes/NPC1.png";
+  sprite.onload = () => {
+    console.log(`NPC${i} carregado com sucesso!`);
+  };
+
+  sprite.onerror = () => {
+    console.error(`Erro ao carregar NPC${i}:`, sprite.src);
+  };
+
+  sprite.src = `assets/characters/sprintes/NPC${i}.png`;
+
+  npcSprites.push(sprite);
+}
+
+const customNPCs = [
+  { x: 220, y: 100, sprite: npcSprites[0] },
+  { x: 390, y: 80, sprite: npcSprites[1] },
+  { x: 500, y: 70, sprite: npcSprites[2] }
+];
+
 
 
 // Verifica se o personagem pode ocupar determinada posição
