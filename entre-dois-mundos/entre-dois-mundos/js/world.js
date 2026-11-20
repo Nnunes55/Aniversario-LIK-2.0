@@ -64,14 +64,25 @@ const ctx = canvas.getContext("2d");
 
 
 const likeilySprite = new Image();
-likeilySprite.src = "./assets/characters/sprites/likeily.png";
+
 likeilySprite.onload = () => {
   console.log(
-    "Sprite carregado!",
+    "Sprite da Likeily carregado!",
     likeilySprite.naturalWidth,
     likeilySprite.naturalHeight
   );
 };
+
+likeilySprite.onerror = () => {
+  console.error("Erro ao carregar:", likeilySprite.src);
+};
+
+likeilySprite.src = new URL(
+  "../assets/characters/sprintes/likeily.png",
+  document.currentScript.src
+).href;
+
+ctx.imageSmoothingEnabled = false;
 
 likeilySprite.onerror = () => {
   console.error("Erro ao carregar o sprite da Likeily!");
@@ -91,7 +102,7 @@ const player = {
   y: 160,
   width: 16,
   height: 24,
-  speed: 2.5
+  speed: 1.2
 };
 
 const keys = new Set();
@@ -510,7 +521,7 @@ function drawDefaultPlayer() {
 }
 
 function drawPlayer() {
-  const isLikeily = true;
+  const isLikeily = window.selectedCharacter === "likeily";
 
   // Se Nathan foi escolhido, mantém o personagem antigo
   if (!isLikeily) {
@@ -532,8 +543,8 @@ function drawPlayer() {
   const frame = walking ? walkFrame % LIKEILY_FRAMES : 0;
 
   // Tamanho visual do personagem no mapa
-  const drawWidth = 40;
-  const drawHeight = 40;
+  const drawWidth = 150;
+  const drawHeight = 150;
 
   // Centraliza o sprite sobre a posição original do jogador
   const drawX = Math.round(player.x + player.width / 2 - drawWidth / 2);
