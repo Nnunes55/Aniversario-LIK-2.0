@@ -1,67 +1,467 @@
-let audioContext = null;
-let stepTimer = 0;
 
-let nearCar = false;
-let dialogueOpen = false;
+// ======================================
+// BOB PERSEGUINDO O SAPO
+// ======================================
 
-function setupFootsteps() {
-  if (!audioContext) {
-    audioContext = new (
-      window.AudioContext || window.webkitAudioContext
-    )();
+// Carregar os sprites
+const bobSprite = new Image();
+bobSprite.src = "assets/characters/sprintes/Bob.png";
+
+const sapoSprite = new Image();
+sapoSprite.src = "assets/characters/sprintes/Sapo.png";
+
+bobSprite.onerror = () => {
+  console.error("Erro ao carregar Bob:", bobSprite.src);
+};
+
+sapoSprite.onerror = () => {
+  console.error("Erro ao carregar Sapo:", sapoSprite.src);
+};
+
+// Configuração dos personagens
+
+const chase = {
+  bob: {
+    x: 170,
+    y: 220,
+    size: 58,
+    speed: 105,
+    frames: 4,
+    frame: 0,
+    timer: 0,
+    frameDuration: 110
+  },
+
+  sapo: {
+    x: 320,
+    y: 180,
+    size: 42,
+    speed: 145,
+    frames: 2,
+    frame: 0,
+    timer: 0,
+    frameDuration: 160,
+    targetX: 450,
+    targetY: 250,
+    directionTimer: 0
+  }
+};
+
+
+ // ======================================
+ // SOM DOS LATIDOS DO BOB
+ // ======================================
+
+const bobBark = new Audio("assets/sounds/bob-latido.mp3");
+
+bobBark.volume = 0.45;
+bobBark.preload = "auto";
+bobBark.loop = false;
+
+let barkTimer = 0;
+let nextBarkTime = 4000;
+
+// Sorteia o intervalo do próximo latido
+function scheduleNextBark() {
+  nextBarkTime = 1500 + Math.random() * 2500;
+  barkTimer = 0;
+}
+
+// Atualiza os latidos
+function updateBobBark(deltaTime) {
+  if (currentRoom !== "quintalBob") {
+    stopBobBark();
+    return;
   }
 
-  if (audioContext.state === "suspended") {
-    audioContext.resume();
+  barkTimer += deltaTime;
+
+  if (barkTimer >= nextBarkTime) {
+    // Evita sobrepor dois latidos
+    if (bobBark.paused || bobBark.ended) {
+      bobBark.currentTime = 0;
+
+      bobBark.play().catch(error => {
+        console.warn("Não foi possível reproduzir o latido:", error);
+      });
+    }
+
+    scheduleNextBark();
   }
 }
 
-function playFootstep() {
-  if (!audioContext || audioContext.state !== "running") return;
+// Para imediatamente ao sair do quintal
+function stopBobBark() {
+  bobBark.pause();
+  bobBark.currentTime = 0;
+  barkTimer = 0;
+}
 
-  const duration = 0.07;
-  const bufferSize = Math.floor(audioContext.sampleRate * duration);
 
-  const buffer = audioContext.createBuffer(
-    1,
-    bufferSize,
-    audioContext.sampleRate
+// Limites seguros dentro do quintal
+const chaseBounds = {
+  left: 75,
+  right: 565,
+  top: 110,
+  bottom: 335
+};
+
+// Sorteia um número
+function randomBetween(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+// Escolhe um novo destino para o sapo
+function chooseSapoDestination() {
+  const sapo = chase.sapo;
+
+  sapo.targetX = randomBetween(
+    chaseBounds.left,
+    chaseBounds.right
   );
 
-  const data = buffer.getChannelData(0);
+  sapo.targetY = randomBetween(
+    chaseBounds.top,
+    chaseBounds.bottom
+  );
+}
 
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+
+function chooseSafeSapoDestination() {
+  const sapo = chase.sapo;
+  const bob = chase.bob;
+
+  const margin = 35;
+  const minDistance = 150;
+
+  let bestX = sapo.x;
+  let bestY = sapo.y;
+  let bestScore = -Infinity;
+
+  // Testa vários lugares aleatórios pelo quintal
+  for (let i = 0; i < 30; i++) {
+    const x = randomBetween(
+      chaseBounds.left + margin,
+      chaseBounds.right - margin
+    );
+
+    const y = randomBetween(
+      chaseBounds.top + margin,
+      chaseBounds.bottom - margin
+    );
+
+    const distanceFromBob = Math.hypot(
+      x - bob.x,
+      y - bob.y
+    );
+
+    const distanceFromSapo = Math.hypot(
+      x - sapo.x,
+      y - sapo.y
+    );
+
+    // Prefere lugares distantes de Bob
+    // e que façam o sapo se movimentar
+    const score = distanceFromBob +
+      Math.min(distanceFromSapo, 180) * 0.35;
+
+    if (
+      distanceFromBob >= minDistance &&
+      score > bestScore
+    ) {
+      bestScore = score;
+      bestX = x;
+      bestY = y;
+    }
   }
 
-  const source = audioContext.createBufferSource();
-  const filter = audioContext.createBiquadFilter();
-  const volume = audioContext.createGain();
+  // Caso não encontre uma posição ideal,
+  // utiliza o melhor destino disponível
+  if (bestScore === -Infinity) {
+    bestX = randomBetween(
+      chaseBounds.left + margin,
+      chaseBounds.right - margin
+    );
 
-  source.buffer = buffer;
-  filter.type = "lowpass";
-  filter.frequency.value = 450;
+    bestY = randomBetween(
+      chaseBounds.top + margin,
+      chaseBounds.bottom - margin
+    );
+  }
 
-  volume.gain.setValueAtTime(0.0001, audioContext.currentTime);
-  volume.gain.exponentialRampToValueAtTime(
-    0.12,
-    audioContext.currentTime + 0.01
-  );
-  volume.gain.exponentialRampToValueAtTime(
-    0.0001,
-    audioContext.currentTime + duration
-  );
-
-  source.connect(filter);
-  filter.connect(volume);
-  volume.connect(audioContext.destination);
-
-  source.start();
+  sapo.targetX = bestX;
+  sapo.targetY = bestY;
+  sapo.directionTimer = 0;
 }
+
+
+// Distância entre dois pontos
+function chaseDistance(x1, y1, x2, y2) {
+  return Math.hypot(x2 - x1, y2 - y1);
+}
+
+// Movimenta em direção ao destino
+function moveChaseCharacter(character, targetX, targetY, step) {
+  const dx = targetX - character.x;
+  const dy = targetY - character.y;
+
+  const distance = Math.hypot(dx, dy);
+
+  if (distance < 0.001) return;
+
+  const movement = Math.min(step, distance);
+
+  character.x += (dx / distance) * movement;
+  character.y += (dy / distance) * movement;
+
+  character.x = Math.max(
+    chaseBounds.left,
+    Math.min(chaseBounds.right, character.x)
+  );
+
+  character.y = Math.max(
+    chaseBounds.top,
+    Math.min(chaseBounds.bottom, character.y)
+  );
+}
+
+// Atualiza a perseguição
+
+
+function updateChase(deltaTime) {
+  const bob = chase.bob;
+  const sapo = chase.sapo;
+
+  const seconds = Math.min(deltaTime, 50) / 1000;
+
+  const SAFE_DISTANCE = 85;
+  const ESCAPE_DISTANCE = 150;
+  const WALL_MARGIN = 45;
+
+  sapo.directionTimer += deltaTime;
+
+  let dx = sapo.x - bob.x;
+  let dy = sapo.y - bob.y;
+  let distance = Math.hypot(dx, dy);
+
+  // Escolhe outro destino periodicamente
+  const distanceToTarget = Math.hypot(
+    sapo.targetX - sapo.x,
+    sapo.targetY - sapo.y
+  );
+
+  if (
+    distanceToTarget < 18 ||
+    sapo.directionTimer > 2200
+  ) {
+    chooseSafeSapoDestination();
+  }
+
+  // Detecta proximidade das paredes
+  const nearWall =
+    sapo.x < chaseBounds.left + WALL_MARGIN ||
+    sapo.x > chaseBounds.right - WALL_MARGIN ||
+    sapo.y < chaseBounds.top + WALL_MARGIN ||
+    sapo.y > chaseBounds.bottom - WALL_MARGIN;
+
+  // Se Bob estiver perto e o sapo chegar
+  // a uma parede, escolhe outra rota
+  if (nearWall && distance < ESCAPE_DISTANCE) {
+    chooseSafeSapoDestination();
+  }
+
+  // Direção para o destino escolhido
+  let targetDX = sapo.targetX - sapo.x;
+  let targetDY = sapo.targetY - sapo.y;
+
+  const targetLength = Math.hypot(targetDX, targetDY);
+
+  if (targetLength > 0) {
+    targetDX /= targetLength;
+    targetDY /= targetLength;
+  }
+
+  // Direção oposta ao Bob
+  let escapeDX = distance > 0 ? dx / distance : 1;
+  let escapeDY = distance > 0 ? dy / distance : 0;
+
+  // Perto das paredes, prioriza o destino seguro
+  // Em espaço aberto, prioriza fugir do Bob
+  let escapeWeight = 0;
+
+  if (distance < ESCAPE_DISTANCE) {
+    escapeWeight = nearWall ? 0.15 : 0.65;
+  }
+
+  let moveX =
+    targetDX * (1 - escapeWeight) +
+    escapeDX * escapeWeight;
+
+  let moveY =
+    targetDY * (1 - escapeWeight) +
+    escapeDY * escapeWeight;
+
+  const moveLength = Math.hypot(moveX, moveY);
+
+  if (moveLength > 0) {
+    moveX /= moveLength;
+    moveY /= moveLength;
+  }
+
+  // Movimenta o sapo
+  const sapoStep = sapo.speed * seconds;
+
+  sapo.x += moveX * sapoStep;
+  sapo.y += moveY * sapoStep;
+
+  // Impede sair do quintal
+  sapo.x = Math.max(
+    chaseBounds.left,
+    Math.min(chaseBounds.right, sapo.x)
+  );
+
+  sapo.y = Math.max(
+    chaseBounds.top,
+    Math.min(chaseBounds.bottom, sapo.y)
+  );
+
+  // Bob persegue o sapo
+  dx = sapo.x - bob.x;
+  dy = sapo.y - bob.y;
+  distance = Math.hypot(dx, dy);
+
+  if (distance > SAFE_DISTANCE) {
+    const allowedStep = Math.min(
+      bob.speed * seconds,
+      distance - SAFE_DISTANCE
+    );
+
+    bob.x += (dx / distance) * allowedStep;
+    bob.y += (dy / distance) * allowedStep;
+  }
+
+  // Mantém Bob dentro do quintal
+  bob.x = Math.max(
+    chaseBounds.left,
+    Math.min(chaseBounds.right, bob.x)
+  );
+
+  bob.y = Math.max(
+    chaseBounds.top,
+    Math.min(chaseBounds.bottom, bob.y)
+  );
+
+  // Mantém a animação dos sprites
+  for (const character of [bob, sapo]) {
+    character.timer += deltaTime;
+
+    while (character.timer >= character.frameDuration) {
+      character.frame =
+        (character.frame + 1) % character.frames;
+
+      character.timer -= character.frameDuration;
+    }
+  }
+}
+
+
+
+// Desenha um sprite
+
+function drawChaseSprite(image, character) {
+  if (!image.complete || image.naturalWidth === 0) {
+    return;
+  }
+
+  // Quantidade de frames de cada personagem
+  const totalFrames = character.frames;
+
+  // Considera frames organizados horizontalmente
+  const frameWidth = image.naturalWidth / totalFrames;
+  const frameHeight = image.naturalHeight;
+
+  // Seleciona o frame atual
+  const sourceX = character.frame * frameWidth;
+
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.drawImage(
+    image,
+    sourceX,
+    0,
+    frameWidth,
+    frameHeight,
+    Math.round(character.x - character.size / 2),
+    Math.round(character.y - character.size),
+    character.size,
+    character.size
+  );
+}
+
+
+// Desenha Bob e sapo
+function drawChase() {
+  const characters = [
+    {
+      image: bobSprite,
+      character: chase.bob
+    },
+    {
+      image: sapoSprite,
+      character: chase.sapo
+    }
+  ];
+
+  // Quem estiver mais abaixo aparece na frente
+  characters.sort(
+    (a, b) => a.character.y - b.character.y
+  );
+
+  characters.forEach(item => {
+    drawChaseSprite(item.image, item.character);
+  });
+}
+
+// ======================================
+// ENTRE DOIS MUNDOS
+// CASA DA LIKEILY
+// ======================================
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 
+ctx.imageSmoothingEnabled = false;
+
+const W = canvas.width;
+const H = canvas.height;
+const TILE = 32;
+
+// ======================================
+// PERSONAGEM
+// ======================================
+
+const player = {
+  x: 300,
+  y: 290,
+  width: 16,
+  height: 24,
+  speed: 3.0
+};
+
+const keys = new Set();
+
+let gameStarted = false;
+let animationId = null;
+let lastFrameTime = 0;
+
+let walking = false;
+let walkFrame = 0;
+let stepTimer = 0;
+let audioContext = null;
+
+// ======================================
+// SPRITE DA LIKEILY
+// ======================================
 
 const likeilySprite = new Image();
 
@@ -74,65 +474,322 @@ likeilySprite.onload = () => {
 };
 
 likeilySprite.onerror = () => {
-  console.error("Erro ao carregar:", likeilySprite.src);
+  console.error(
+    "Erro ao carregar Likeily:",
+    likeilySprite.src
+  );
 };
 
-likeilySprite.src = new URL(
-  "../assets/characters/sprintes/likeily.png",
-  document.currentScript.src
-).href;
+// Mantém o nome da sua pasta: sprintes
+likeilySprite.src =
+  "assets/characters/sprintes/likeily.png";
 
-ctx.imageSmoothingEnabled = false;
+// ======================================
+// AMBIENTES DA CASA
+// ======================================
 
-likeilySprite.onerror = () => {
-  console.error("Erro ao carregar o sprite da Likeily!");
+const ROOMS = {
+  frente: {
+    name: "QUINTAL DA FRENTE",
+    floor: ["#c6b69b", "#bdad91"],
+    walls: "#9b8f89"
+  },
+
+  sala: {
+    name: "SALA",
+    floor: ["#d9c5aa", "#ceb99e"],
+    walls: "#67566b"
+  },
+
+  quartoLik: {
+    name: "QUARTO DA LIKEILY",
+    floor: ["#e9c9d5", "#e2bfcd"],
+    walls: "#b97891"
+  },
+
+  quartoMae: {
+    name: "QUARTO DA MÃE",
+    floor: ["#e7d5b7", "#dcc9ab"],
+    walls: "#b78a64"
+  },
+
+  cozinha: {
+    name: "COZINHA",
+    floor: ["#cbd8c5", "#bed0b8"],
+    walls: "#649878"
+  },
+
+  lavanderia: {
+    name: "LAVANDERIA",
+    floor: ["#c6d7df", "#b9ced9"],
+    walls: "#9b86ad"
+  },
+
+  quintalBob: {
+    name: "QUINTAL DO BOB",
+    floor: ["#91b888", "#83ad7a"],
+    walls: "#7a9d9b"
+  },
+
+  banheiro1: {
+    name: "BANHEIRO 1",
+    floor: ["#b7cbd6", "#a9c0cf"],
+    walls: "#7b89b4"
+  },
+
+  banheiro2: {
+    name: "BANHEIRO 2",
+    floor: ["#c2d5e2", "#b1cadb"],
+    walls: "#7b89b4"
+  }
 };
 
-// O spritesheet tem dois quadros lado a lado
-const LIKEILY_FRAMES = 2;
+// ======================================
+// PORTAS E CONEXÕES
+// ======================================
 
-// Não suavizar os pixels
-ctx.imageSmoothingEnabled = false;
+// side = lado da tela onde fica a porta
+// at = posição da abertura
+// to = próximo cômodo
+// spawn = posição do jogador ao entrar
 
+const DOORS = {
+  frente: [
+    {
+      side: "left",
+      at: 208,
+      to: "sala",
+      spawn: { x: 570, y: 196 }
+    }
+  ],
 
-const TILE = 32;
+  sala: [
+    {
+      side: "right",
+      at: 208,
+      to: "frente",
+      spawn: { x: 55, y: 196 }
+    },
+    {
+      side: "top",
+      at: 185,
+      to: "quartoLik",
+      spawn: { x: 300, y: 292 }
+    },
+    {
+      side: "top",
+      at: 415,
+      to: "quartoMae",
+      spawn: { x: 310, y: 292 }
+    },
+    {
+      side: "left",
+      at: 125,
+      to: "cozinha",
+      spawn: { x: 567, y: 196 }
+    },
+    {
+      side: "bottom",
+      at: 305,
+      to: "banheiro1",
+      spawn: { x: 300, y: 60 }
+    }
+  ],
 
-const player = {
-  x: 64,
-  y: 160,
-  width: 16,
-  height: 24,
-  speed: 1.2
+  quartoLik: [
+    {
+      side: "bottom",
+      at: 300,
+      to: "sala",
+      spawn: { x: 185, y: 64 }
+    }
+  ],
+
+  quartoMae: [
+    {
+      side: "bottom",
+      at: 310,
+      to: "sala",
+      spawn: { x: 415, y: 64 }
+    },
+  ],
+
+  cozinha: [
+    {
+      side: "right",
+      at: 196,
+      to: "sala",
+      spawn: { x: 60, y: 125 }
+    },
+    {
+      side: "left",
+      at: 196,
+      to: "lavanderia",
+      spawn: { x: 570, y: 196 }
+    }
+  ],
+
+  lavanderia: [
+    {
+      side: "right",
+      at: 196,
+      to: "cozinha",
+      spawn: { x: 60, y: 196 }
+    },
+    {
+      side: "left",
+      at: 196,
+      to: "quintalBob",
+      spawn: { x: 570, y: 196 }
+    },
+    {
+      side: "top",
+      at: 320,
+      to: "banheiro2",
+      spawn: { x: 300, y: 290 }
+    }
+  ],
+
+  quintalBob: [
+    {
+      side: "right",
+      at: 196,
+      to: "lavanderia",
+      spawn: { x: 60, y: 196 }
+    }
+  ],
+
+  banheiro1: [
+    {
+      side: "top",
+      at: 300,
+      to: "sala",
+      spawn: { x: 305, y: 295 }
+    }
+  ],
+
+  banheiro2: [
+    {
+      side: "bottom",
+      at: 300,
+      to: "lavanderia",
+      spawn: { x: 320, y: 65 }
+    }
+  ]
 };
 
-const keys = new Set();
+let currentRoom = "frente";
+let transitionCooldown = 0;
 
-let gameStarted = false;
-let animationId = null;
-let lastFrameTime = 0;
+// ======================================
+// SOM DOS PASSOS
+// ======================================
 
-// Obstáculos do escritório
-const obstacles = [
-  // Limites do mapa
-  { x: 0, y: 0, width: 640, height: 32 },
-  { x: 0, y: 352, width: 640, height: 32 },
-  { x: 0, y: 0, width: 32, height: 384 },
-  { x: 608, y: 0, width: 32, height: 384 },
+function setupFootsteps() {
+  try {
+    if (!audioContext) {
+      audioContext = new (
+        window.AudioContext ||
+        window.webkitAudioContext
+      )();
+    }
 
-  // Bancos do aeroporto
-  { x: 112, y: 105, width: 96, height: 30 },
-  { x: 272, y: 105, width: 96, height: 30 },
+    if (audioContext.state === "suspended") {
+      audioContext.resume();
+    }
+  } catch (error) {
+    console.warn("Áudio indisponível.");
+  }
+}
 
-  // Pilares
-  { x: 80, y: 48, width: 24, height: 24 },
-  { x: 400, y: 48, width: 24, height: 24 },
+function playFootstep() {
+  if (
+    !audioContext ||
+    audioContext.state !== "running"
+  ) {
+    return;
+  }
 
-  // Carro no estacionamento
-  { x: 430, y: 205, width: 112, height: 64 }
-];
+  const duration = 0.055;
 
-// Detecta colisão entre dois retângulos
-function collides(a, b) {
+  const count = Math.floor(
+    audioContext.sampleRate * duration
+  );
+
+  const buffer = audioContext.createBuffer(
+    1,
+    count,
+    audioContext.sampleRate
+  );
+
+  const data = buffer.getChannelData(0);
+
+  for (let i = 0; i < count; i++) {
+    data[i] =
+      (Math.random() * 2 - 1) *
+      (1 - i / count);
+  }
+
+  const source = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  const gain = audioContext.createGain();
+
+  filter.type = "lowpass";
+  filter.frequency.value = 420;
+  gain.gain.value = 0.09;
+
+  source.buffer = buffer;
+
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioContext.destination);
+
+  source.start();
+}
+
+// ======================================
+// COLISÕES E PORTAS
+// ======================================
+
+function getDoorRect(door) {
+  const span = 78;
+
+  if (door.side === "top") {
+    return {
+      x: door.at - span / 2,
+      y: 0,
+      width: span,
+      height: 32
+    };
+  }
+
+  if (door.side === "bottom") {
+    return {
+      x: door.at - span / 2,
+      y: H - 32,
+      width: span,
+      height: 32
+    };
+  }
+
+  if (door.side === "left") {
+    return {
+      x: 0,
+      y: door.at - span / 2,
+      width: 32,
+      height: span
+    };
+  }
+
+  return {
+    x: W - 32,
+    y: door.at - span / 2,
+    width: 32,
+    height: span
+  };
+}
+
+function overlaps(a, b) {
   return (
     a.x < b.x + b.width &&
     a.x + a.width > b.x &&
@@ -141,483 +798,116 @@ function collides(a, b) {
   );
 }
 
-// Desenha o chão
-function drawFloor() {
-  for (let y = 0; y < canvas.height; y += TILE) {
-    for (let x = 0; x < canvas.width; x += TILE) {
-      ctx.fillStyle =
-        ((x / TILE + y / TILE) % 2 === 0)
-          ? "#b99b78"
-          : "#ae8e6c";
-
-      ctx.fillRect(x, y, TILE, TILE);
-
-      ctx.fillStyle = "#9c7c60";
-      ctx.fillRect(x, y + 29, TILE, 3);
-    }
-  }
-}
-
-// Desenha paredes
-function drawWalls() {
-  ctx.fillStyle = "#554c67";
-  ctx.fillRect(0, 0, 640, 32);
-  ctx.fillRect(0, 352, 640, 32);
-  ctx.fillRect(0, 0, 32, 384);
-  ctx.fillRect(608, 0, 32, 384);
-
-  ctx.fillStyle = "#80718d";
-
-  for (let x = 0; x < 640; x += 32) {
-    ctx.fillRect(x, 4, 20, 5);
-  }
-}
-
-// Desenha uma mesa
-function drawDesk(x, y) {
-  // Pernas
-  ctx.fillStyle = "#68452f";
-  ctx.fillRect(x + 5, y + 35, 8, 14);
-  ctx.fillRect(x + 83, y + 35, 8, 14);
-
-  // Tampo
-  ctx.fillStyle = "#80583d";
-  ctx.fillRect(x, y, 96, 36);
-
-  ctx.fillStyle = "#a77851";
-  ctx.fillRect(x + 3, y + 3, 90, 6);
-
-  // Monitor
-  ctx.fillStyle = "#38364e";
-  ctx.fillRect(x + 36, y + 7, 26, 20);
-
-  ctx.fillStyle = "#8bc6c5";
-  ctx.fillRect(x + 39, y + 10, 20, 13);
-
-  // Base do monitor
-  ctx.fillStyle = "#49435c";
-  ctx.fillRect(x + 46, y + 27, 7, 5);
-}
-
-// Desenha um armário
-function drawCabinet(x, y) {
-  ctx.fillStyle = "#674d70";
-  ctx.fillRect(x, y, 64, 32);
-
-  ctx.fillStyle = "#9474a1";
-  ctx.fillRect(x + 4, y + 4, 56, 24);
-
-  ctx.fillStyle = "#55405f";
-  ctx.fillRect(x + 30, y + 4, 3, 24);
-}
-
-// Desenha uma planta
-function drawPlant(x, y) {
-  ctx.fillStyle = "#79523a";
-  ctx.fillRect(x + 7, y + 18, 18, 15);
-
-  ctx.fillStyle = "#347b55";
-  ctx.fillRect(x + 12, y + 5, 8, 16);
-  ctx.fillRect(x + 2, y + 10, 12, 8);
-  ctx.fillRect(x + 18, y + 8, 12, 8);
-
-  ctx.fillStyle = "#5ca66b";
-  ctx.fillRect(x + 13, y, 6, 9);
-}
-
-
-
-function drawCustomNPCs() {
-  ctx.imageSmoothingEnabled = false;
-
-  customNPCs.forEach(npc => {
-    const sprite = npc.sprite;
-
-    if (!sprite.complete || !sprite.naturalWidth) {
-      return;
-    }
-
-    // Tamanho visual de cada NPC
-    const width = 120;
-    const height = 120;
-
-    // Primeiro quadro de cada spritesheet
-    const frameWidth = sprite.naturalHeight;
-    const frameHeight = sprite.naturalHeight;
-
-    ctx.drawImage(
-      sprite,
-      0,
-      0,
-      frameWidth,
-      frameHeight,
-      npc.x,
-      npc.y,
-      width,
-      height
-    );
-  });
-}
-
-
-
-// Desenha o escritório inteiro
-function drawMap() {
-  // Piso interno do aeroporto
-  ctx.fillStyle = "#c6b49b";
-  ctx.fillRect(32, 32, 576, 160);
-
-  // Piso externo / estacionamento
-  ctx.fillStyle = "#55566c";
-  ctx.fillRect(32, 192, 576, 160);
-
-  // Piso quadriculado do terminal
-  for (let y = 32; y < 192; y += 32) {
-    for (let x = 32; x < 608; x += 32) {
-      ctx.fillStyle =
-        ((x + y) / 32) % 2 === 0 ? "#d7c5a9" : "#c6b49b";
-      ctx.fillRect(x, y, 32, 32);
-    }
-  }
-
-  // Paredes do terminal
-  ctx.fillStyle = "#514765";
-  ctx.fillRect(0, 0, 640, 32);
-  ctx.fillRect(0, 0, 32, 384);
-  ctx.fillRect(608, 0, 32, 384);
-
-  // Vidraças do aeroporto
-  ctx.fillStyle = "#6e9ba9";
-  ctx.fillRect(32, 32, 576, 10);
-
-  ctx.fillStyle = "#a8d6d9";
-  for (let x = 48; x < 600; x += 64) {
-    ctx.fillRect(x, 45, 4, 115);
-  }
-
-  // Bancos de espera
-  drawAirportBench(112, 105);
-  drawAirportBench(272, 105);
-
-  // Pilares
-  drawAirportPillar(80, 48);
-  drawAirportPillar(400, 48);
-
-  // Faixas de estacionamento
-  ctx.fillStyle = "#e5d28d";
-  ctx.fillRect(420, 190, 132, 3);
-  ctx.fillRect(420, 282, 132, 3);
-
-  // Faixa de pedestres
-        for (let y = 205; y < 310; y += 22) {
-        ctx.fillStyle = "#eee9d8";
-        ctx.fillRect(365, y, 38, 14);
-    }
-
-  // Carro onde Likeily está esperando
-  drawCar(430, 205);
-
-  // Placa de chegada
-  ctx.fillStyle = "#33364f";
-  ctx.fillRect(205, 55, 170, 30);
-
-  // Passageiros aguardando no aeroporto
-  drawCustomNPCs();
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "10px monospace";
-  ctx.fillText("DESEMBARQUE", 220, 74);
-}
-
-function checkCarProximity() {
-  const playerCenterX = player.x + player.width / 2;
-  const playerCenterY = player.y + player.height / 2;
-
-  const car = {
-    x: 430,
-    y: 205,
-    width: 112,
-    height: 64
-  };
-
-  const closestX = Math.max(
-    car.x,
-    Math.min(playerCenterX, car.x + car.width)
-  );
-
-  const closestY = Math.max(
-    car.y,
-    Math.min(playerCenterY, car.y + car.height)
-  );
-
-  const distance = Math.hypot(
-    playerCenterX - closestX,
-    playerCenterY - closestY
-  );
-
-  nearCar = distance < 38;
-}
-
-function drawInteractionPrompt() {
-  if (!nearCar || dialogueOpen) return;
-
-  const x = 430;
-  const y = 165;
-
-  // Fundo do aviso
-  ctx.fillStyle = "#302747";
-  ctx.fillRect(x - 12, y, 136, 28);
-
-  // Borda
-  ctx.strokeStyle = "#f4c2dd";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x - 12, y, 136, 28);
-
-  // Texto
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 11px monospace";
-  ctx.textAlign = "center";
-  ctx.fillText("APERTE ESPAÇO", x + 56, y + 18);
-  ctx.textAlign = "left";
-}
-
-function drawDialogue() {
-  if (!dialogueOpen) return;
-
-  // Caixa de diálogo
-  ctx.fillStyle = "#28213f";
-  ctx.fillRect(45, 270, 550, 70);
-
-  ctx.strokeStyle = "#f4c2dd";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(45, 270, 550, 70);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 11px monospace";
-  ctx.fillText("UMA LEMBRANÇA ESPECIAL", 60, 291);
-
-  ctx.font = "11px monospace";
-  ctx.fillText("Você chegou... e ela estava ali,", 60, 310);
-  ctx.fillText("esperando por você no carro. ♥", 60, 326);
-
-  ctx.fillStyle = "#f4c2dd";
-  ctx.font = "9px monospace";
-  ctx.fillText("APERTE ESPAÇO PARA FECHAR", 390, 330);
-}
-
-
-// Desenha o personagem
-let walking = false;
-let walkFrame = 0;
-
-
-function drawDefaultPlayer() {
-  const x = Math.round(player.x) - 4;
-  const y = Math.round(player.y) - 6;
-
-  const isLikeily = window.selectedCharacter === "likeily";
-
-  const skin = "#f0b58e";
-  const hair = isLikeily ? "#57352e" : "#392820";
-  const shirt = isLikeily ? "#d78db2" : "#5579b9";
-  const shirtLight = isLikeily ? "#f0b1d0" : "#789bd4";
-  const pants = isLikeily ? "#55466b" : "#353b5b";
-
-  const legOffset = walking
-    ? (walkFrame === 0 ? 2 : -2)
-    : 0;
-
-  // Sombra no chão
-  ctx.fillStyle = "rgba(30, 25, 40, 0.35)";
-  ctx.fillRect(x + 4, y + 29, 17, 4);
-
-  // Cabelo comprido da Likeily, atrás do corpo
-  if (isLikeily) {
-    ctx.fillStyle = hair;
-    ctx.fillRect(x + 3, y + 5, 19, 21);
-    ctx.fillStyle = "#795043";
-    ctx.fillRect(x + 4, y + 10, 3, 13);
-  }
-
-  // Pernas
-  ctx.fillStyle = pants;
-  ctx.fillRect(x + 6, y + 23, 6, 7 + legOffset);
-  ctx.fillRect(x + 14, y + 23, 6, 7 - legOffset);
-
-  // Sapatos
-  ctx.fillStyle = "#292433";
-  ctx.fillRect(x + 5, y + 29 + legOffset, 8, 3);
-  ctx.fillRect(x + 13, y + 29 - legOffset, 8, 3);
-
-  // Braços
-  ctx.fillStyle = skin;
-  ctx.fillRect(x + 2, y + 15 - legOffset, 4, 9);
-  ctx.fillRect(x + 20, y + 15 + legOffset, 4, 9);
-
-  // Camiseta
-  ctx.fillStyle = shirt;
-  ctx.fillRect(x + 5, y + 14, 16, 12);
-
-  // Iluminação da roupa
-  ctx.fillStyle = shirtLight;
-  ctx.fillRect(x + 7, y + 15, 3, 8);
-
-  // Gola
-  ctx.fillStyle = "#e9c9b5";
-  ctx.fillRect(x + 10, y + 13, 6, 3);
-
-  // Rosto
-  ctx.fillStyle = skin;
-  ctx.fillRect(x + 6, y + 4, 14, 12);
-
-  // Orelhas
-  ctx.fillStyle = "#d99b7c";
-  ctx.fillRect(x + 4, y + 9, 2, 4);
-  ctx.fillRect(x + 20, y + 9, 2, 4);
-
-  // Cabelo
-  ctx.fillStyle = hair;
-  ctx.fillRect(x + 5, y + 1, 16, 6);
-  ctx.fillRect(x + 4, y + 4, 4, 7);
-
-  // Brilho no cabelo
-  ctx.fillStyle = isLikeily ? "#946759" : "#654638";
-  ctx.fillRect(x + 9, y + 2, 7, 2);
-
-  // Olhos
-  ctx.fillStyle = "#302631";
-  ctx.fillRect(x + 9, y + 10, 2, 2);
-  ctx.fillRect(x + 16, y + 10, 2, 2);
-
-  if (isLikeily) {
-    // Mechas laterais
-    ctx.fillStyle = hair;
-    ctx.fillRect(x + 4, y + 6, 4, 16);
-    ctx.fillRect(x + 19, y + 6, 4, 16);
-
-    // Bochechas
-    ctx.fillStyle = "#e58d91";
-    ctx.fillRect(x + 7, y + 12, 2, 2);
-    ctx.fillRect(x + 18, y + 12, 2, 2);
-  } else {
-    // Barba do Nathan
-    ctx.fillStyle = "#392820";
-    ctx.fillRect(x + 7, y + 13, 12, 4);
-    ctx.fillRect(x + 9, y + 17, 8, 2);
-
-    // Bigode
-    ctx.fillRect(x + 10, y + 12, 6, 2);
-
-    // Sobrancelhas
-    ctx.fillRect(x + 8, y + 8, 4, 1);
-    ctx.fillRect(x + 15, y + 8, 4, 1);
-  }
-}
-
-function drawPlayer() {
-  const isLikeily = window.selectedCharacter === "likeily";
-
-  // Se Nathan foi escolhido, mantém o personagem antigo
-  if (!isLikeily) {
-    drawDefaultPlayer();
-    return;
-  }
-
-  // Aguarda o sprite carregar
-  if (!likeilySprite.complete || !likeilySprite.naturalWidth) {
-    drawDefaultPlayer();
-    return;
-  }
-
-  // Cada quadro ocupa metade da largura da imagem
-  const frameWidth = likeilySprite.naturalWidth / LIKEILY_FRAMES;
-  const frameHeight = likeilySprite.naturalHeight;
-
-  // Alterna entre os dois quadros quando estiver andando
-  const frame = walking ? walkFrame % LIKEILY_FRAMES : 0;
-
-  // Tamanho visual do personagem no mapa
-  const drawWidth = 150;
-  const drawHeight = 150;
-
-  // Centraliza o sprite sobre a posição original do jogador
-  const drawX = Math.round(player.x + player.width / 2 - drawWidth / 2);
-  const drawY = Math.round(player.y + player.height - drawHeight);
-
-  ctx.drawImage(
-    likeilySprite,
-
-    // Recorte do quadro no spritesheet
-    frame * frameWidth,
-    0,
-    frameWidth,
-    frameHeight,
-
-    // Posição e tamanho na tela
-    drawX,
-    drawY,
-    drawWidth,
-    drawHeight
-  );
-}
-
-
-
-const npcSprites = [];
-
-for (let i = 1; i <= 3; i++) {
-  const sprite = new Image();
-
-  sprite.onload = () => {
-    console.log(`NPC${i} carregado com sucesso!`);
-  };
-
-  sprite.onerror = () => {
-    console.error(`Erro ao carregar NPC${i}:`, sprite.src);
-  };
-
-  sprite.src = `assets/characters/sprintes/NPC${i}.png`;
-
-  npcSprites.push(sprite);
-}
-
-const customNPCs = [
-  { x: 220, y: 100, sprite: npcSprites[0] },
-  { x: 390, y: 80, sprite: npcSprites[1] },
-  { x: 500, y: 70, sprite: npcSprites[2] }
-];
-
-
-
-// Verifica se o personagem pode ocupar determinada posição
-function canMoveTo(x, y) {
-  const hitbox = {
+function playerBox(x, y) {
+  return {
     x: x + 3,
     y: y + 5,
     width: 10,
     height: 18
   };
-
-  return !obstacles.some(obstacle => collides(hitbox, obstacle));
 }
 
-// Atualiza a movimentação
-function updatePlayer(deltaTime) {
-  let dx = 0;
-  let dy = 0;
+function doorAt(x, y) {
+  const hitbox = playerBox(x, y);
 
-  if (keys.has("ArrowLeft") || keys.has("a")) dx--;
-  if (keys.has("ArrowRight") || keys.has("d")) dx++;
-  if (keys.has("ArrowUp") || keys.has("w")) dy--;
-  if (keys.has("ArrowDown") || keys.has("s")) dy++;
+  return (DOORS[currentRoom] || []).find(
+    door => overlaps(
+      hitbox,
+      getDoorRect(door)
+    )
+  );
+}
 
-  if (dx !== 0 && dy !== 0) {
-    dx *= 0.707;
-    dy *= 0.707;
+function canMoveTo(x, y) {
+  const box = playerBox(x, y);
+
+  const outside =
+    box.x < 32 ||
+    box.y < 32 ||
+    box.x + box.width > W - 32 ||
+    box.y + box.height > H - 32;
+
+  if (outside) {
+    return Boolean(doorAt(x, y));
   }
 
-  const nextX = player.x + dx * player.speed;
-  const nextY = player.y + dy * player.speed;
+  return true;
+}
+
+// ======================================
+// TROCAR DE CÔMODO
+// ======================================
+
+function enterRoom(door) {
+  currentRoom = door.to;
+
+  player.x = door.spawn.x;
+  player.y = door.spawn.y;
+
+  transitionCooldown = 400;
+
+  keys.clear();
+
+  walking = false;
+  walkFrame = 0;
+
+  console.log(
+    "Entrou em:",
+    ROOMS[currentRoom].name
+  );
+}
+
+if (currentRoom !== "quintalBob") {
+  stopBobBark();
+} else {
+  scheduleNextBark();
+}
+
+// ======================================
+// MOVIMENTAÇÃO
+// ======================================
+
+function updatePlayer(deltaTime) {
+  if (transitionCooldown > 0) {
+    transitionCooldown -= deltaTime;
+  }
+
+  let dx =
+    Number(
+      keys.has("d") ||
+      keys.has("ArrowRight")
+    ) -
+    Number(
+      keys.has("a") ||
+      keys.has("ArrowLeft")
+    );
+
+  let dy =
+    Number(
+      keys.has("s") ||
+      keys.has("ArrowDown")
+    ) -
+    Number(
+      keys.has("w") ||
+      keys.has("ArrowUp")
+    );
+
+  // Normaliza movimento diagonal
+  if (dx !== 0 && dy !== 0) {
+    dx *= Math.SQRT1_2;
+    dy *= Math.SQRT1_2;
+  }
+
+  const oldX = player.x;
+  const oldY = player.y;
+
+  const step =
+    player.speed *
+    Math.min(deltaTime, 50) /
+    16.67;
+
+  const nextX = player.x + dx * step;
+  const nextY = player.y + dy * step;
 
   if (canMoveTo(nextX, player.y)) {
     player.x = nextX;
@@ -627,217 +917,388 @@ function updatePlayer(deltaTime) {
     player.y = nextY;
   }
 
-  walking = dx !== 0 || dy !== 0;
+  walking =
+    Math.abs(player.x - oldX) +
+    Math.abs(player.y - oldY) > 0.05;
 
   if (walking) {
     stepTimer += deltaTime;
 
     if (stepTimer >= 230) {
-      walkFrame = walkFrame === 0 ? 1 : 0;
+      walkFrame = 1 - walkFrame;
       playFootstep();
       stepTimer = 0;
     }
   } else {
     stepTimer = 0;
-    walkFrame = 2;
+    walkFrame = 0;
+  }
+
+  // Verifica se entrou numa porta
+  if (transitionCooldown <= 0) {
+    const door = doorAt(
+      player.x,
+      player.y
+    );
+
+    if (door) {
+      enterRoom(door);
+    }
   }
 }
 
-// Loop principal
+// ======================================
+// DESENHAR CÔMODO
+// ======================================
+
+function drawRoom() {
+  const room = ROOMS[currentRoom];
+
+  // Piso quadriculado
+  for (let y = 0; y < H; y += TILE) {
+    for (let x = 0; x < W; x += TILE) {
+      const colorIndex =
+        (x / TILE + y / TILE) % 2;
+
+      ctx.fillStyle =
+        room.floor[colorIndex];
+
+      ctx.fillRect(
+        x,
+        y,
+        TILE,
+        TILE
+      );
+    }
+  }
+
+  // Paredes
+  ctx.fillStyle = room.walls;
+
+  ctx.fillRect(0, 0, W, 32);
+  ctx.fillRect(0, H - 32, W, 32);
+  ctx.fillRect(0, 0, 32, H);
+  ctx.fillRect(W - 32, 0, 32, H);
+
+  // Aberturas das portas
+  for (const door of DOORS[currentRoom] || []) {
+    const rect = getDoorRect(door);
+
+    ctx.fillStyle = room.floor[0];
+
+    ctx.fillRect(
+      rect.x,
+      rect.y,
+      rect.width,
+      rect.height
+    );
+
+    // Soleira da porta
+    ctx.fillStyle = "#b58b5b";
+
+    if (
+      door.side === "top" ||
+      door.side === "bottom"
+    ) {
+      const offset =
+        door.side === "top" ? 27 : 0;
+
+      ctx.fillRect(
+        rect.x,
+        rect.y + offset,
+        rect.width,
+        5
+      );
+    } else {
+      const offset =
+        door.side === "left" ? 27 : 0;
+
+      ctx.fillRect(
+        rect.x + offset,
+        rect.y,
+        5,
+        rect.height
+      );
+    }
+
+    // Indicador da passagem
+    ctx.fillStyle = "#fff0be";
+    ctx.font = "bold 10px monospace";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+      "↗",
+      rect.x + rect.width / 2,
+      rect.y + rect.height / 2 + 4
+    );
+  }
+
+  ctx.textAlign = "left";
+
+  // Nome do cômodo
+  ctx.fillStyle = "rgba(31,25,48,0.82)";
+
+  const labelWidth = Math.min(
+    room.name.length * 11 + 28,
+    350
+  );
+
+  ctx.fillRect(
+    42,
+    43,
+    labelWidth,
+    30
+  );
+
+  ctx.fillStyle = "#fff2df";
+  ctx.font = "bold 13px monospace";
+
+  ctx.fillText(
+    room.name,
+    55,
+    63
+  );
+}
+
+// ======================================
+// PERSONAGEM PADRÃO (NATHAN)
+// ======================================
+
+function drawDefaultPlayer() {
+  const x = Math.round(player.x);
+  const y = Math.round(player.y);
+
+  // Cabelo
+  ctx.fillStyle = "#51372e";
+  ctx.fillRect(x + 3, y, 10, 7);
+
+  // Pele
+  ctx.fillStyle = "#f0b58e";
+  ctx.fillRect(x + 4, y + 5, 8, 8);
+
+  // Olhos
+  ctx.fillStyle = "#382c36";
+  ctx.fillRect(x + 6, y + 9, 2, 2);
+
+  // Camiseta
+  ctx.fillStyle = "#5579b9";
+  ctx.fillRect(x + 2, y + 13, 12, 8);
+
+  // Pernas
+  ctx.fillStyle = "#353b5b";
+
+  ctx.fillRect(
+    x + 3,
+    y + 21,
+    4,
+    walkFrame ? 3 : 5
+  );
+
+  ctx.fillRect(
+    x + 9,
+    y + 21,
+    4,
+    walkFrame ? 5 : 3
+  );
+}
+
+// ======================================
+// DESENHAR PERSONAGEM ESCOLHIDO
+// ======================================
+
+function drawPlayer() {
+  const isLikeily =
+    window.selectedCharacter === "likeily";
+
+  if (
+    !isLikeily ||
+    !likeilySprite.complete ||
+    !likeilySprite.naturalWidth
+  ) {
+    drawDefaultPlayer();
+    return;
+  }
+
+  // Dois quadros lado a lado
+  const frameWidth =
+    likeilySprite.naturalWidth / 2;
+
+  const frameHeight =
+    likeilySprite.naturalHeight;
+
+  const frame = walking ? walkFrame : 0;
+
+  // Tamanho visual do sprite
+  const size = 180;
+
+  ctx.imageSmoothingEnabled = false;
+
+  // Centraliza o sprite no personagem
+  const drawX =
+    player.x +
+    player.width / 2 -
+    size / 2;
+
+  const drawY =
+    player.y +
+    player.height -
+    size;
+
+  ctx.drawImage(
+    likeilySprite,
+
+    frame * frameWidth,
+    0,
+    frameWidth,
+    frameHeight,
+
+    Math.round(drawX),
+    Math.round(drawY),
+    size,
+    size
+  );
+}
+
+// ======================================
+// LOOP PRINCIPAL
+// ======================================
+
 
 function gameLoop(timestamp = 0) {
   if (!gameStarted) return;
 
-  // Calcula o tempo entre os frames
-  const deltaTime = Math.min(timestamp - lastFrameTime, 50);
+  const deltaTime = lastFrameTime
+    ? Math.min(timestamp - lastFrameTime, 50)
+    : 16.67;
+
   lastFrameTime = timestamp;
 
-  // Atualiza o personagem apenas uma vez
+  // Atualiza o jogador
   updatePlayer(deltaTime);
 
-  // Verifica proximidade do carro
-  checkCarProximity();
+  // Desenha o cômodo atual
+  drawRoom();
 
-  // Desenha o cenário
-  drawMap();
+  // Bob e sapo aparecem apenas no Quintal do Bob
+  if (currentRoom === "quintalBob") {
+  updateChase(deltaTime);
+  drawChase();
+  updateBobBark(deltaTime);
+} else {
+  stopBobBark();
+}
+
+  // Desenha o personagem escolhido
   drawPlayer();
-  drawInteractionPrompt();
-  drawDialogue();
 
   // Próximo frame
   animationId = requestAnimationFrame(gameLoop);
 }
 
 
-// Inicia o mundo
-
+// ======================================
+// INICIAR JOGO
+// ======================================
 
 function startWorld() {
-
-  console.log("Personagem escolhido:", window.selectedCharacter);
-  console.log("Sprite da Likeily:", likeilySprite.src);
-  // Esconde todas as telas
-  document.querySelectorAll(".screen").forEach(screen => {
-    screen.classList.remove("active");
+  // Esconde as outras telas
+  [
+    "intro-screen",
+    "story-screen",
+    "ending-screen",
+    "character-screen"
+  ].forEach(id => {
+    document
+      .getElementById(id)
+      ?.classList.remove("active");
   });
 
   // Mostra somente a tela do jogo
-  document.getElementById("world-screen").classList.add("active");
+  document
+    .getElementById("world-screen")
+    .classList.add("active");
 
-  // Reinicia o jogador
-  player.x = 64;
-  player.y = 160;
+  // Começa no quintal da frente
+  currentRoom = "frente";
 
-  nearCar = false;
-  dialogueOpen = false;
+  player.x = 300;
+  player.y = 290;
+
+  keys.clear();
 
   walking = false;
   walkFrame = 0;
   stepTimer = 0;
 
-  keys.clear();
+  transitionCooldown = 450;
 
   setupFootsteps();
 
   lastFrameTime = 0;
   gameStarted = true;
 
-  if (animationId) {
+  if (animationId !== null) {
     cancelAnimationFrame(animationId);
   }
 
-  // Centraliza a visualização no início
-  window.scrollTo(0, 0);
-
-  animationId = requestAnimationFrame(gameLoop);
+  animationId =
+    requestAnimationFrame(gameLoop);
 }
 
+// ======================================
+// CONTROLES
+// ======================================
 
+const movementKeys = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "w",
+  "a",
+  "s",
+  "d"
+]);
 
-// Controles do teclado
+document.addEventListener(
+  "keydown",
+  event => {
+    const key = event.key.startsWith("Arrow")
+      ? event.key
+      : event.key.toLowerCase();
 
-document.addEventListener("keydown", event => {
-  const key = event.key.toLowerCase();
+    if (!movementKeys.has(key)) return;
 
-  if (
-    ["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)
-  ) {
-    event.preventDefault();
-    keys.add(event.key.startsWith("Arrow") ? event.key : key);
-  }
-
-  if (event.code === "Space") {
-    event.preventDefault();
-
-    // Evita repetir a interação enquanto segura a tecla
-    if (event.repeat || !gameStarted) return;
-
-    if (dialogueOpen) {
-      dialogueOpen = false;
+    if (
+      !gameStarted ||
+      !document
+        .getElementById("world-screen")
+        ?.classList.contains("active")
+    ) {
       return;
     }
 
-    if (nearCar) {
-      dialogueOpen = true;
-    }
+    event.preventDefault();
+
+    keys.add(key);
   }
-});
+);
 
-document.addEventListener("keyup", event => {
-  const key = event.key.toLowerCase();
+document.addEventListener(
+  "keyup",
+  event => {
+    const key = event.key.startsWith("Arrow")
+      ? event.key
+      : event.key.toLowerCase();
 
-  keys.delete(event.key.startsWith("Arrow") ? event.key : key);
-});
+    keys.delete(key);
+  }
+);
 
-window.addEventListener("blur", () => keys.clear());
+window.addEventListener(
+  "blur",
+  () => keys.clear()
+);
 
-
-// Disponibiliza a função para o game.js
+// Permite iniciar pelo game.js
 window.startWorld = startWorld;
-
-function drawAirportBench(x, y) {
-  ctx.fillStyle = "#614a43";
-  ctx.fillRect(x, y + 22, 96, 8);
-
-  ctx.fillStyle = "#98736a";
-  ctx.fillRect(x, y, 96, 20);
-
-  ctx.fillStyle = "#473a40";
-  ctx.fillRect(x + 8, y + 27, 6, 12);
-  ctx.fillRect(x + 82, y + 27, 6, 12);
-}
-
-function drawAirportPillar(x, y) {
-  ctx.fillStyle = "#77758d";
-  ctx.fillRect(x, y, 24, 24);
-
-  ctx.fillStyle = "#aaa5bc";
-  ctx.fillRect(x + 4, y + 4, 16, 16);
-}
-
-
-function drawCar(x, y) {
-  // Sombra do veículo
-  ctx.fillStyle = "#333344";
-  ctx.fillRect(x + 8, y + 48, 100, 14);
-
-  // Pneus
-  ctx.fillStyle = "#242431";
-  ctx.fillRect(x + 13, y + 5, 13, 17);
-  ctx.fillRect(x + 13, y + 42, 13, 17);
-  ctx.fillRect(x + 86, y + 5, 13, 17);
-  ctx.fillRect(x + 86, y + 42, 13, 17);
-
-  // Carroceria cinza
-  ctx.fillStyle = "#777d87";
-  ctx.fillRect(x + 5, y + 7, 102, 49);
-
-  // Contorno superior
-  ctx.fillStyle = "#aeb4bd";
-  ctx.fillRect(x + 10, y + 4, 92, 5);
-
-  // Capô
-  ctx.fillStyle = "#aeb4bd";
-  ctx.fillRect(x + 94, y + 14, 12, 34);
-
-  // Teto
-  ctx.fillStyle = "#9299a3";
-  ctx.fillRect(x + 30, y + 9, 53, 45);
-
-  // Para-brisa dianteiro
-  ctx.fillStyle = "#8bc6d2";
-  ctx.fillRect(x + 84, y + 13, 13, 37);
-
-  // Vidro traseiro
-  ctx.fillStyle = "#8bc6d2";
-  ctx.fillRect(x + 15, y + 14, 12, 35);
-
-  // Vidros laterais
-  ctx.fillStyle = "#78aebc";
-  ctx.fillRect(x + 37, y + 12, 19, 39);
-  ctx.fillRect(x + 60, y + 12, 18, 39);
-
-  // Separação das janelas
-  ctx.fillStyle = "#555d69";
-  ctx.fillRect(x + 57, y + 12, 3, 39);
-
-  // Faróis dianteiros
-  ctx.fillStyle = "#fff0b5";
-  ctx.fillRect(x + 105, y + 14, 4, 9);
-  ctx.fillRect(x + 105, y + 41, 4, 9);
-
-  // Lanternas traseiras
-  ctx.fillStyle = "#d95d72";
-  ctx.fillRect(x + 5, y + 13, 5, 10);
-  ctx.fillRect(x + 5, y + 42, 5, 10);
-
-  // Retrovisores
-  ctx.fillStyle = "#777d87";
-  ctx.fillRect(x + 75, y, 9, 8);
-  ctx.fillRect(x + 75, y + 54, 9, 8);
-
-  // Símbolo Honda
-  ctx.fillStyle = "#e5e5e5";
-  ctx.font = "bold 10px monospace";
-  ctx.fillText("H", x + 96, y + 34);
-}
