@@ -18,6 +18,108 @@ sapoSprite.onerror = () => {
   console.error("Erro ao carregar Sapo:", sapoSprite.src);
 };
 
+// ======================================
+// GATO JOSÉ
+// ======================================
+
+const joseSprite = new Image();
+joseSprite.src = "assets/characters/sprintes/Jose.png";
+
+// ======================================
+// INTERAÇÃO COM O GATO JOSÉ
+// ======================================
+
+const joseMeow = new Audio("assets/sounds/jose-miado.mp3");
+
+joseMeow.volume = 0.5;
+joseMeow.loop = false;
+joseMeow.preload = "auto";
+
+let joseDialogueOpen = false;
+let nearJose = false;
+let joseMeowTimeout = null;
+
+function playJoseMeow() {
+  if (!joseDialogueOpen) return;
+
+  joseMeow.currentTime = 0;
+
+  joseMeow.play().catch(error => {
+    console.warn("Erro ao reproduzir miado:", error);
+  });
+}
+
+// Quando um miado terminar, aguarda de 3 a 6 segundos
+joseMeow.addEventListener("ended", () => {
+  if (!joseDialogueOpen) return;
+
+  const delay = 3000 + Math.random() * 3000;
+
+  joseMeowTimeout = setTimeout(() => {
+    joseMeowTimeout = null;
+    playJoseMeow();
+  }, delay);
+});
+
+function stopJoseMeow() {
+  clearTimeout(joseMeowTimeout);
+  joseMeowTimeout = null;
+
+  joseMeow.pause();
+  joseMeow.currentTime = 0;
+}
+
+function toggleJoseDialogue() {
+  if (joseDialogueOpen) {
+    joseDialogueOpen = false;
+    stopJoseMeow();
+    return;
+  }
+
+  if (!nearJose || currentRoom !== "frente") return;
+
+  joseDialogueOpen = true;
+  playJoseMeow();
+}
+
+joseSprite.onerror = () => {
+  console.error("Erro ao carregar o sprite do José!");
+};
+
+
+ // ======================================
+ // NOMES DOS PERSONAGENS
+ // ======================================
+
+function drawCharacterName(name, x, y) {
+  ctx.save();
+
+  ctx.font = "bold 11px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const textWidth = ctx.measureText(name).width;
+  const padding = 7;
+
+  const boxWidth = textWidth + padding * 2;
+  const boxHeight = 19;
+
+  // Fundo do nome
+  ctx.fillStyle = "rgba(35, 29, 50, 0.85)";
+  ctx.fillRect(
+    Math.round(x - boxWidth / 2),
+    Math.round(y - boxHeight / 2),
+    Math.ceil(boxWidth),
+    boxHeight
+  );
+
+  // Texto
+  ctx.fillStyle = "#FFF2DF";
+  ctx.fillText(name, Math.round(x), Math.round(y));
+
+  ctx.restore();
+}
+
 // Configuração dos personagens
 
 const chase = {
@@ -47,6 +149,151 @@ const chase = {
   }
 };
 
+
+
+ // ======================================
+ // MESA REDONDA COM JOSÉ
+ // ======================================
+
+const joseTable = {
+  x: 320,
+  y: 200,
+  radiusX: 52,
+  radiusY: 24
+};
+
+function drawJoseTable() {
+  const { x, y, radiusX, radiusY } = joseTable;
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+
+  // Sombra da mesa
+  ctx.fillStyle = "rgba(35, 25, 25, 0.25)";
+  ctx.beginPath();
+  ctx.ellipse(x + 4, y + 30, radiusX, 15, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pé da mesa
+  ctx.fillStyle = "#704A35";
+  ctx.fillRect(x - 11, y + 3, 22, 30);
+
+  // Borda inferior
+  ctx.fillStyle = "#65412E";
+  ctx.beginPath();
+  ctx.ellipse(x, y + 6, radiusX, radiusY, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Tampo redondo
+  ctx.fillStyle = "#B7845D";
+  ctx.beginPath();
+  ctx.ellipse(x, y, radiusX, radiusY, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Detalhe de madeira
+  ctx.fillStyle = "#D3A27A";
+  ctx.beginPath();
+  ctx.ellipse(x, y - 5, radiusX - 10, radiusY - 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Desenha José em cima da mesa
+    const JOSE_WIDTH = 48;
+    const JOSE_HEIGHT = 48;
+  if (joseSprite.complete && joseSprite.naturalWidth > 0) {
+    
+
+    // Parte inferior do gato apoiada no tampo
+    const joseX = x - JOSE_WIDTH / 2;
+    const joseY = y - JOSE_HEIGHT + 5;
+
+    ctx.drawImage(
+      joseSprite,
+      joseX,
+      joseY,
+      JOSE_WIDTH,
+      JOSE_HEIGHT
+    );
+  }
+
+  // Nome acima do José
+  drawCharacterName(
+    "José",
+    x,
+    y - JOSE_HEIGHT - 13
+  );
+
+  ctx.restore();
+}
+
+// ======================================
+// AVISO PARA FALAR COM JOSÉ
+// ======================================
+
+function drawJoseInteractionPrompt() {
+  if (!nearJose || joseDialogueOpen) return;
+
+  const x = joseTable.x;
+  const y = joseTable.y - 105;
+
+  ctx.save();
+
+  ctx.font = "bold 11px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.fillStyle = "rgba(35, 29, 50, 0.95)";
+  ctx.fillRect(x - 92, y - 14, 184, 28);
+
+  ctx.strokeStyle = "#d6b8ff";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x - 92, y - 14, 184, 28);
+
+  ctx.fillStyle = "#fff2df";
+  ctx.fillText("ESPAÇO - FALAR COM JOSÉ", x, y);
+
+  ctx.restore();
+}
+
+
+// ======================================
+// BALÃO DE FALA DO JOSÉ
+// ======================================
+
+function drawJoseDialogue() {
+  if (!joseDialogueOpen) return;
+
+  const x = joseTable.x;
+  const y = joseTable.y - 115;
+
+  ctx.save();
+
+  // Sombra
+  ctx.fillStyle = "#382b43";
+  ctx.fillRect(x - 58 + 4, y - 28 + 4, 116, 52);
+
+  // Fundo do balão
+  ctx.fillStyle = "#fff2df";
+  ctx.fillRect(x - 58, y - 28, 116, 52);
+
+  // Borda pixelada
+  ctx.strokeStyle = "#684d75";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x - 58, y - 28, 116, 52);
+
+  // Pontinha do balão
+  ctx.fillStyle = "#fff2df";
+  ctx.fillRect(x - 6, y + 24, 12, 9);
+
+  // Mensagem
+  ctx.fillStyle = "#382b43";
+  ctx.font = "bold 17px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.fillText("Olá!", x, y - 2);
+
+  ctx.restore();
+}
 
  // ======================================
  // SOM DOS LATIDOS DO BOB
@@ -831,14 +1078,53 @@ function canMoveTo(x, y) {
     return Boolean(doorAt(x, y));
   }
 
+  if (currentRoom === "frente") {
+  const centerX = x + player.width / 2;
+  const centerY = y + player.height / 2;
+
+  const dx = (centerX - joseTable.x) / (joseTable.radiusX + 8);
+  const dy = (centerY - joseTable.y) / (joseTable.radiusY + 15);
+
+  if (dx * dx + dy * dy < 1) {
+    return false;
+  }
+}
   return true;
 }
 
+function updateJoseProximity() {
+  if (currentRoom !== "frente") {
+    nearJose = false;
+    joseDialogueOpen = false;
+    stopJoseMeow();
+    return;
+  }
+
+  const playerCenterX = player.x + player.width / 2;
+  const playerCenterY = player.y + player.height / 2;
+
+  // José está no centro da mesa
+  const dx = playerCenterX - joseTable.x;
+  const dy = playerCenterY - joseTable.y;
+
+  const distance = Math.hypot(dx, dy);
+
+  nearJose = distance < 105;
+
+  // Se o jogador se afastar, fecha a conversa
+  if (!nearJose && joseDialogueOpen) {
+    joseDialogueOpen = false;
+    stopJoseMeow();
+  }
+}
 // ======================================
 // TROCAR DE CÔMODO
 // ======================================
 
 function enterRoom(door) {
+    joseDialogueOpen = false;
+  nearJose = false;
+  stopJoseMeow();
   currentRoom = door.to;
 
   player.x = door.spawn.x;
@@ -1177,19 +1463,66 @@ function gameLoop(timestamp = 0) {
   updatePlayer(deltaTime);
 
   // Desenha o cômodo atual
-  drawRoom();
+ 
+drawRoom();
 
-  // Bob e sapo aparecem apenas no Quintal do Bob
-  if (currentRoom === "quintalBob") {
+// Quintal da Frente
+// Quintal da Frente
+if (currentRoom === "frente") {
+  updateJoseProximity();
+
+  drawJoseTable();
+
+  if (joseDialogueOpen) {
+    drawJoseDialogue();
+  } else {
+    drawJoseInteractionPrompt();
+  }
+}
+
+// Quintal do Bob
+if (currentRoom === "quintalBob") {
   updateChase(deltaTime);
   drawChase();
   updateBobBark(deltaTime);
+
+  // Nome do Bob
+  drawCharacterName(
+    "Bob",
+    chase.bob.x,
+    chase.bob.y - chase.bob.size - 13
+  );
+
+  // Nome do sapo
+  drawCharacterName(
+    "Sapo",
+    chase.sapo.x,
+    chase.sapo.y - chase.sapo.size - 13
+  );
 } else {
   stopBobBark();
 }
 
-  // Desenha o personagem escolhido
-  drawPlayer();
+// Personagem controlado
+drawPlayer();
+
+// Desenha o nome do personagem escolhido
+const isLikeily = window.selectedCharacter === "likeily";
+
+const playerName = isLikeily ? "Likeily" : "Nathan";
+
+const spriteSize = isLikeily ? 180 : 24;
+
+// Mesmo cálculo de posicionamento vertical do drawPlayer()
+const spriteTop = isLikeily
+  ? player.y + player.height - spriteSize
+  : player.y;
+
+drawCharacterName(
+  playerName,
+  player.x + player.width / 2,
+  spriteTop - 14
+);
 
   // Próximo frame
   animationId = requestAnimationFrame(gameLoop);
@@ -1221,7 +1554,7 @@ function startWorld() {
   // Começa no quintal da frente
   currentRoom = "frente";
 
-  player.x = 300;
+  player.x = 150;
   player.y = 290;
 
   keys.clear();
@@ -1266,6 +1599,27 @@ document.addEventListener(
     const key = event.key.startsWith("Arrow")
       ? event.key
       : event.key.toLowerCase();
+
+          // Conversar com José usando Espaço
+    if (
+      event.code === "Space" &&
+      gameStarted &&
+      currentRoom === "frente" &&
+      document.getElementById("world-screen")
+        ?.classList.contains("active")
+    ) {
+      event.preventDefault();
+
+      // Impede abrir e fechar várias vezes
+      // enquanto a tecla estiver pressionada
+      if (event.repeat) return;
+
+      if (nearJose || joseDialogueOpen) {
+        toggleJoseDialogue();
+      }
+
+      return;
+    }
 
     if (!movementKeys.has(key)) return;
 
