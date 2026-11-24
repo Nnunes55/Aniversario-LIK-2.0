@@ -258,39 +258,124 @@ function drawJoseInteractionPrompt() {
 // ======================================
 // BALÃO DE FALA DO JOSÉ
 // ======================================
+  function wrapText(text, maxWidth) {
+  const words = text.split(" ");
+  const lines = [];
+  let line = "";
+
+  for (const word of words) {
+    const testLine = line ? line + " " + word : word;
+    const width = ctx.measureText(testLine).width;
+
+    if (width > maxWidth && line !== "") {
+      lines.push(line);
+      line = word;
+    } else {
+      line = testLine;
+    }
+  }
+
+  if (line) {
+    lines.push(line);
+  }
+
+  return lines;
+}
 
 function drawJoseDialogue() {
   if (!joseDialogueOpen) return;
+  if (currentRoom !== "frente") return;
 
-  const x = joseTable.x;
-  const y = joseTable.y - 115;
+  const message =
+    "Olá, humana que me alimenta! Acho que o Nathan está aprontando. Veja se ele está no quarto.";
+
+  const boxWidth = 280;
+  const padding = 14;
+  const lineHeight = 17;
 
   ctx.save();
 
+  ctx.font = "bold 11px monospace";
+
+  // Quebra automática do texto
+  const lines = wrapText(
+    message,
+    boxWidth - padding * 2
+  );
+
+  // Altura automática da caixa
+  const boxHeight =
+    lines.length * lineHeight + padding * 2 + 18;
+
+  // Posicionamento acima do José
+  const x = joseTable.x;
+  const bottom = joseTable.y - 65;
+
+  const boxX = Math.max(
+    8,
+    Math.min(
+      x - boxWidth / 2,
+      canvas.width - boxWidth - 8
+    )
+  );
+
+  const boxY = bottom - boxHeight;
+
   // Sombra
   ctx.fillStyle = "#382b43";
-  ctx.fillRect(x - 58 + 4, y - 28 + 4, 116, 52);
+  ctx.fillRect(
+    boxX + 4,
+    boxY + 4,
+    boxWidth,
+    boxHeight
+  );
 
-  // Fundo do balão
+  // Fundo
   ctx.fillStyle = "#fff2df";
-  ctx.fillRect(x - 58, y - 28, 116, 52);
+  ctx.fillRect(
+    boxX,
+    boxY,
+    boxWidth,
+    boxHeight
+  );
 
-  // Borda pixelada
+  // Borda
   ctx.strokeStyle = "#684d75";
   ctx.lineWidth = 3;
-  ctx.strokeRect(x - 58, y - 28, 116, 52);
+  ctx.strokeRect(
+    boxX,
+    boxY,
+    boxWidth,
+    boxHeight
+  );
 
   // Pontinha do balão
   ctx.fillStyle = "#fff2df";
-  ctx.fillRect(x - 6, y + 24, 12, 9);
+  ctx.fillRect(x - 6, bottom - 1, 12, 9);
+
+  // Nome de quem está falando
+  ctx.fillStyle = "#956b9e";
+  ctx.font = "bold 12px monospace";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+
+  ctx.fillText(
+    "José:",
+    boxX + padding,
+    boxY + padding
+  );
 
   // Mensagem
   ctx.fillStyle = "#382b43";
-  ctx.font = "bold 17px monospace";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+  ctx.font = "bold 11px monospace";
 
-  ctx.fillText("Olá!", x, y - 2);
+  lines.forEach((line, index) => {
+    ctx.fillText(
+      line,
+      boxX + padding,
+      boxY + padding + 18 + index * lineHeight
+    );
+  });
 
   ctx.restore();
 }
@@ -1064,10 +1149,27 @@ function doorAt(x, y) {
     )
   );
 }
+const likeilyRoomObstacles = [
+  // Cama
+  { x: 63, y: 46, width: 249, height: 108 },
+
+  // TV
+  { x: 463, y: 63, width: 128, height: 70 },
+
+  // Mesa do computador
+  { x: 46, y: 194, width: 119, height: 146 },
+
+  // Cadeira
+  { x: 181, y: 228, width: 56, height: 64 },
+
+  // Guarda-roupa
+  { x: 449, y: 186, width: 142, height: 154 }
+];
 
 function canMoveTo(x, y) {
   const box = playerBox(x, y);
 
+  // Colisão com as paredes
   const outside =
     box.x < 32 ||
     box.y < 32 ||
@@ -1078,17 +1180,46 @@ function canMoveTo(x, y) {
     return Boolean(doorAt(x, y));
   }
 
+  // Colisão com a mesa do José
   if (currentRoom === "frente") {
-  const centerX = x + player.width / 2;
-  const centerY = y + player.height / 2;
+    const centerX = x + player.width / 2;
+    const centerY = y + player.height / 2;
 
-  const dx = (centerX - joseTable.x) / (joseTable.radiusX + 8);
-  const dy = (centerY - joseTable.y) / (joseTable.radiusY + 15);
+    const dx =
+      (centerX - joseTable.x) /
+      (joseTable.radiusX + 8);
 
-  if (dx * dx + dy * dy < 1) {
-    return false;
+    const dy =
+      (centerY - joseTable.y) /
+      (joseTable.radiusY + 15);
+
+    if (dx * dx + dy * dy < 1) {
+      return false;
+    }
   }
-}
+
+  // Colisão com os móveis da Likeily
+  if (currentRoom === "quartoLik") {
+
+    const isLikeily =
+      window.selectedCharacter === "likeily";
+
+    const furnitureHitbox = isLikeily
+      ? {
+          x: x + player.width / 2 - 20,
+          y: y + player.height - 65,
+          width: 40,
+          height: 65
+        }
+      : playerBox(x, y);
+
+    for (const obstacle of likeilyRoomObstacles) {
+      if (overlaps(furnitureHitbox, obstacle)) {
+        return false;
+      }
+    }
+  }
+
   return true;
 }
 
@@ -1321,29 +1452,39 @@ function drawRoom() {
 
   ctx.textAlign = "left";
 
-  // Nome do cômodo
-  ctx.fillStyle = "rgba(31,25,48,0.82)";
+  // Nome do cômodo na parede superior
+ctx.save();
 
-  const labelWidth = Math.min(
-    room.name.length * 11 + 28,
-    350
-  );
+ctx.font = "bold 13px monospace";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
 
-  ctx.fillRect(
-    42,
-    43,
-    labelWidth,
-    30
-  );
+const labelWidth = ctx.measureText(room.name).width + 28;
+const labelHeight = 24;
 
-  ctx.fillStyle = "#fff2df";
-  ctx.font = "bold 13px monospace";
+const labelX = (W - labelWidth) / 2;
+const labelY = 4;
 
-  ctx.fillText(
-    room.name,
-    55,
-    63
-  );
+// Fundo da placa
+ctx.fillStyle = "rgba(31, 25, 48, 0.85)";
+
+ctx.fillRect(
+  labelX,
+  labelY,
+  labelWidth,
+  labelHeight
+);
+
+// Texto
+ctx.fillStyle = "#fff2df";
+
+ctx.fillText(
+  room.name,
+  W / 2,
+  labelY + labelHeight / 2
+);
+
+ctx.restore();
 }
 
 // ======================================
@@ -1473,11 +1614,6 @@ if (currentRoom === "frente") {
 
   drawJoseTable();
 
-  if (joseDialogueOpen) {
-    drawJoseDialogue();
-  } else {
-    drawJoseInteractionPrompt();
-  }
 }
 
 // Quintal do Bob
@@ -1503,9 +1639,17 @@ if (currentRoom === "quintalBob") {
   stopBobBark();
 }
 
+// Móveis do quarto da Likeily
+if (currentRoom === "quartoLik") {
+  drawLikeilyRoomFurniture();
+}
 // Personagem controlado
 drawPlayer();
 
+// Diálogo sempre por cima dos personagens
+if (currentRoom === "frente" && joseDialogueOpen) {
+  drawJoseDialogue();
+}
 // Desenha o nome do personagem escolhido
 const isLikeily = window.selectedCharacter === "likeily";
 
@@ -1521,14 +1665,335 @@ const spriteTop = isLikeily
 drawCharacterName(
   playerName,
   player.x + player.width / 2,
-  spriteTop - 14
+  spriteTop + (isLikeily ? 50 : -14)
 );
 
   // Próximo frame
   animationId = requestAnimationFrame(gameLoop);
 }
 
+function drawLikeilyBed(x, y) {
+  ctx.save();
 
+  // Sombra
+  ctx.fillStyle = "#b28b9e";
+  ctx.fillRect(x + 5, y + 7, 245, 104);
+
+  // Estrutura de madeira
+  ctx.fillStyle = "#79513d";
+  ctx.fillRect(x, y, 245, 104);
+
+  // Cabeceira
+  ctx.fillStyle = "#96694e";
+  ctx.fillRect(x, y, 12, 104);
+
+  // Colchão
+  ctx.fillStyle = "#fff0e5";
+  ctx.fillRect(x + 12, y + 5, 227, 94);
+
+  // Cobertor
+  ctx.fillStyle = "#a78bc5";
+  ctx.fillRect(x + 65, y + 5, 174, 94);
+
+  // Dobra do cobertor
+  ctx.fillStyle = "#c9b1df";
+  ctx.fillRect(x + 65, y + 5, 14, 94);
+
+  // Sombra do cobertor
+  ctx.fillStyle = "#8c70ad";
+  ctx.fillRect(x + 79, y + 91, 160, 8);
+
+  // Detalhes do tecido
+  ctx.fillStyle = "#b79bd3";
+
+  for (let i = 90; i < 230; i += 24) {
+    ctx.fillRect(x + i, y + 12, 2, 72);
+  }
+
+  // Travesseiros
+  for (let i = 0; i < 2; i++) {
+    const py = y + 12 + i * 44;
+
+    ctx.fillStyle = "#dfd0ce";
+    ctx.fillRect(x + 19, py + 3, 38, 34);
+
+    ctx.fillStyle = "#fffaf5";
+    ctx.fillRect(x + 17, py, 38, 32);
+
+    ctx.fillStyle = "#eee0df";
+    ctx.fillRect(x + 21, py + 25, 30, 4);
+  }
+
+  ctx.restore();
+}
+
+function drawLikeilyDesk(x, y) {
+  ctx.save();
+
+  // Sombra
+  ctx.fillStyle = "#b28b9e";
+  ctx.fillRect(x + 5, y + 6, 115, 142);
+
+  // Estrutura da mesa
+  ctx.fillStyle = "#835b47";
+  ctx.fillRect(x, y, 115, 142);
+
+  // Tampo de madeira
+  ctx.fillStyle = "#c99b77";
+  ctx.fillRect(x + 4, y + 4, 107, 130);
+
+  // Detalhes da madeira
+  ctx.fillStyle = "#b98b68";
+
+  for (let i = 15; i < 130; i += 20) {
+    ctx.fillRect(x + 6, y + i, 103, 1);
+  }
+
+  // Base do monitor
+  ctx.fillStyle = "#34313d";
+  ctx.fillRect(x + 17, y + 48, 22, 24);
+
+  // Monitor
+  ctx.fillStyle = "#24232d";
+  ctx.fillRect(x + 15, y + 24, 24, 70);
+
+  // Tela ligada
+  ctx.fillStyle = "#496b91";
+  ctx.fillRect(x + 19, y + 28, 15, 62);
+
+  // Reflexo da tela
+  ctx.fillStyle = "#81b2d2";
+  ctx.fillRect(x + 20, y + 30, 3, 40);
+
+  // Mousepad
+  ctx.fillStyle = "#51465d";
+  ctx.fillRect(x + 61, y + 15, 42, 95);
+
+  // Teclado
+  ctx.fillStyle = "#252530";
+  ctx.fillRect(x + 65, y + 48, 32, 55);
+
+  // Teclas
+  const colors = [
+    "#bb8cff",
+    "#ff8eb5",
+    "#8bd6ef",
+    "#9de8d0"
+  ];
+
+  for (let row = 0; row < 10; row++) {
+    for (let col = 0; col < 5; col++) {
+      ctx.fillStyle = colors[row % colors.length];
+
+      ctx.fillRect(
+        x + 68 + col * 5,
+        y + 51 + row * 5,
+        3,
+        3
+      );
+    }
+  }
+
+  // Mouse
+  ctx.fillStyle = "#24232d";
+  ctx.fillRect(x + 74, y + 20, 16, 23);
+
+  ctx.fillStyle = "#494553";
+  ctx.fillRect(x + 76, y + 22, 12, 17);
+
+  ctx.fillStyle = "#ff8eb5";
+  ctx.fillRect(x + 81, y + 23, 2, 7);
+
+  // Cabo do mouse
+  ctx.strokeStyle = "#34313d";
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.moveTo(x + 82, y + 20);
+  ctx.lineTo(x + 82, y + 9);
+  ctx.lineTo(x + 28, y + 9);
+  ctx.lineTo(x + 28, y + 24);
+  ctx.stroke();
+
+  // Gabinete
+  ctx.fillStyle = "#252530";
+  ctx.fillRect(x + 10, y + 104, 35, 28);
+
+  ctx.fillStyle = "#444452";
+  ctx.fillRect(x + 13, y + 107, 29, 22);
+
+  // Ventoinhas RGB
+  for (let i = 0; i < 2; i++) {
+    ctx.fillStyle = "#bb8cff";
+
+    ctx.beginPath();
+    ctx.arc(x + 21 + i * 14, y + 118, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#252530";
+
+    ctx.beginPath();
+    ctx.arc(x + 21 + i * 14, y + 118, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawLikeilyChair(x, y) {
+  ctx.save();
+
+  // Sombra
+  ctx.fillStyle = "#b28b9e";
+
+  ctx.beginPath();
+  ctx.ellipse(x + 24, y + 30, 28, 25, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Base da cadeira
+  ctx.fillStyle = "#34313d";
+  ctx.fillRect(x + 20, y + 5, 7, 50);
+  ctx.fillRect(x + 2, y + 26, 44, 7);
+
+  // Rodinhas
+  ctx.fillStyle = "#24232d";
+  ctx.fillRect(x + 18, y, 11, 7);
+  ctx.fillRect(x + 18, y + 53, 11, 7);
+  ctx.fillRect(x, y + 24, 7, 11);
+
+  // Assento
+  ctx.fillStyle = "#51415e";
+  ctx.fillRect(x + 7, y + 9, 37, 42);
+
+  ctx.fillStyle = "#9277b0";
+  ctx.fillRect(x + 10, y + 13, 30, 34);
+
+  // Encosto
+  ctx.fillStyle = "#42334f";
+  ctx.fillRect(x + 38, y + 4, 12, 52);
+
+  ctx.fillStyle = "#bba7df";
+  ctx.fillRect(x + 40, y + 8, 7, 44);
+
+  // Apoios dos braços
+  ctx.fillStyle = "#302a39";
+  ctx.fillRect(x + 10, y + 3, 25, 6);
+  ctx.fillRect(x + 10, y + 51, 25, 6);
+
+  ctx.restore();
+}
+
+function drawLikeilyTV(x, y) {
+  ctx.save();
+
+  // Sombra
+  ctx.fillStyle = "#b28b9e";
+  ctx.fillRect(x + 5, y + 6, 124, 66);
+
+  // Rack
+  ctx.fillStyle = "#79513d";
+  ctx.fillRect(x, y, 124, 66);
+
+  ctx.fillStyle = "#b88865";
+  ctx.fillRect(x + 4, y + 4, 116, 56);
+
+  // Base da TV
+  ctx.fillStyle = "#34313d";
+  ctx.fillRect(x + 43, y + 35, 38, 17);
+
+  // Estrutura da TV
+  ctx.fillStyle = "#202029";
+  ctx.fillRect(x + 10, y + 8, 104, 38);
+
+  // Tela
+  ctx.fillStyle = "#303a4a";
+  ctx.fillRect(x + 14, y + 12, 96, 29);
+
+  // Reflexos
+  ctx.fillStyle = "#465366";
+  ctx.fillRect(x + 17, y + 15, 90, 3);
+
+  // LED de energia
+  ctx.fillStyle = "#ff6666";
+  ctx.fillRect(x + 106, y + 42, 3, 2);
+
+  // Controle remoto
+  ctx.fillStyle = "#292630";
+  ctx.fillRect(x + 94, y + 49, 17, 7);
+
+  ctx.fillStyle = "#b8aebd";
+  ctx.fillRect(x + 98, y + 51, 2, 2);
+  ctx.fillRect(x + 103, y + 51, 2, 2);
+
+  ctx.restore();
+}
+
+function drawLikeilyWardrobe(x, y) {
+  ctx.save();
+
+  // Sombra
+  ctx.fillStyle = "#b28b9e";
+  ctx.fillRect(x + 6, y + 7, 138, 150);
+
+  // Estrutura
+  ctx.fillStyle = "#79513d";
+  ctx.fillRect(x, y, 138, 150);
+
+  // Porta esquerda
+  ctx.fillStyle = "#b88865";
+  ctx.fillRect(x + 5, y + 5, 62, 138);
+
+  // Porta direita
+  ctx.fillStyle = "#c99b77";
+  ctx.fillRect(x + 71, y + 5, 62, 138);
+
+  // Molduras das portas
+  ctx.strokeStyle = "#a57556";
+  ctx.lineWidth = 2;
+
+  ctx.strokeRect(x + 11, y + 12, 50, 124);
+  ctx.strokeRect(x + 77, y + 12, 50, 124);
+
+  // Detalhes da madeira
+  ctx.fillStyle = "#ad7d5d";
+
+  for (let i = 15; i < 130; i += 15) {
+    ctx.fillRect(x + i, y + 16, 1, 115);
+  }
+
+  // Puxadores
+  ctx.fillStyle = "#75583f";
+  ctx.fillRect(x + 57, y + 64, 6, 23);
+  ctx.fillRect(x + 75, y + 64, 6, 23);
+
+  ctx.fillStyle = "#e7c79d";
+  ctx.fillRect(x + 57, y + 63, 4, 20);
+  ctx.fillRect(x + 75, y + 63, 4, 20);
+
+  // Base inferior
+  ctx.fillStyle = "#624332";
+  ctx.fillRect(x, y + 143, 138, 7);
+
+  ctx.restore();
+}
+
+function drawLikeilyRoomFurniture() {
+
+  // Cama - canto superior esquerdo
+  drawLikeilyBed(65, 48);
+
+  // TV - canto superior direito
+  drawLikeilyTV(465, 65);
+
+  // Mesa com PC - canto inferior esquerdo
+  drawLikeilyDesk(48, 196);
+
+  // Cadeira na frente do computador
+  drawLikeilyChair(185, 230);
+
+  // Guarda-roupa - canto inferior direito
+  drawLikeilyWardrobe(451, 188);
+}
 // ======================================
 // INICIAR JOGO
 // ======================================
