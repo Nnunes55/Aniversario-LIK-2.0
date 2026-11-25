@@ -18,6 +18,73 @@ sapoSprite.onerror = () => {
   console.error("Erro ao carregar Sapo:", sapoSprite.src);
 };
 
+const jujubaSprite = new Image();
+
+jujubaSprite.src =
+  "assets/characters/sprintes/Jujuba.png";
+
+jujubaSprite.onerror = () => {
+  console.error("Erro ao carregar o sprite da Jujuba!");
+};
+
+// ======================================
+// GATO Jujuba
+// ======================================
+const jujuba = {
+  x: 220,
+  y: 105,
+  size: 65,
+  interactionDistance: 115
+};
+
+let nearJujuba = false;
+let jujubaDialogueOpen = false;
+
+// ======================================
+// SOM DO MIADO DA JUJUBA
+// ======================================
+
+const jujubaMeow = new Audio(
+  "assets/sounds/jujuba-miado.mp3"
+);
+
+jujubaMeow.volume = 0.5;
+jujubaMeow.loop = false;
+jujubaMeow.preload = "auto";
+
+let jujubaMeowTimeout = null;
+
+function playJujubaMeow() {
+  if (!jujubaDialogueOpen) return;
+  if (currentRoom !== "quartoLik") return;
+
+  jujubaMeow.currentTime = 0;
+
+  jujubaMeow.play().catch(error => {
+    console.warn("Erro ao reproduzir miado da Jujuba:", error);
+  });
+}
+
+// Intervalo aleatório entre os miados
+jujubaMeow.addEventListener("ended", () => {
+  if (!jujubaDialogueOpen) return;
+  if (currentRoom !== "quartoLik") return;
+
+  const delay = 3000 + Math.random() * 3000;
+
+  jujubaMeowTimeout = setTimeout(() => {
+    jujubaMeowTimeout = null;
+    playJujubaMeow();
+  }, delay);
+});
+
+function stopJujubaMeow() {
+  clearTimeout(jujubaMeowTimeout);
+  jujubaMeowTimeout = null;
+
+  jujubaMeow.pause();
+  jujubaMeow.currentTime = 0;
+}
 // ======================================
 // GATO JOSÉ
 // ======================================
@@ -1226,23 +1293,32 @@ function canMoveTo(x, y) {
 function updateJoseProximity() {
   if (currentRoom !== "frente") {
     nearJose = false;
-    joseDialogueOpen = false;
-    stopJoseMeow();
+
+    if (joseDialogueOpen) {
+      joseDialogueOpen = false;
+      stopJoseMeow();
+    }
+
     return;
   }
 
-  const playerCenterX = player.x + player.width / 2;
-  const playerCenterY = player.y + player.height / 2;
+  const isLikeily =
+    window.selectedCharacter === "likeily";
 
-  // José está no centro da mesa
-  const dx = playerCenterX - joseTable.x;
-  const dy = playerCenterY - joseTable.y;
+  const playerCenterX =
+    player.x + player.width / 2;
 
-  const distance = Math.hypot(dx, dy);
+  const playerCenterY = isLikeily
+    ? player.y + player.height - 40
+    : player.y + player.height / 2;
 
-  nearJose = distance < 105;
+  const distance = Math.hypot(
+    playerCenterX - joseTable.x,
+    playerCenterY - joseTable.y
+  );
 
-  // Se o jogador se afastar, fecha a conversa
+  nearJose = distance < 150;
+
   if (!nearJose && joseDialogueOpen) {
     joseDialogueOpen = false;
     stopJoseMeow();
@@ -1586,6 +1662,194 @@ function drawPlayer() {
   );
 }
 
+function drawJujuba() {
+  if (currentRoom !== "quartoLik") return;
+
+  if (
+    !jujubaSprite.complete ||
+    !jujubaSprite.naturalWidth
+  ) return;
+
+  ctx.save();
+
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.drawImage(
+    jujubaSprite,
+    jujuba.x - jujuba.size / 2,
+    jujuba.y - jujuba.size / 2,
+    jujuba.size,
+    jujuba.size
+  );
+
+  ctx.restore();
+
+  drawCharacterName(
+  "Jujuba",
+  jujuba.x,
+  jujuba.y - jujuba.size / 2 - 13
+);
+}
+
+function updateJujubaProximity() {
+  if (currentRoom !== "quartoLik") {
+    if (jujubaDialogueOpen) {
+      stopJujubaMeow();
+    }
+
+    nearJujuba = false;
+    jujubaDialogueOpen = false;
+    return;
+  }
+
+  const playerCenterX =
+    player.x + player.width / 2;
+
+  const playerCenterY =
+    player.y + player.height / 2;
+
+  const distance = Math.hypot(
+    playerCenterX - jujuba.x,
+    playerCenterY - jujuba.y
+  );
+
+  nearJujuba =
+    distance < jujuba.interactionDistance;
+
+  if (!nearJujuba && jujubaDialogueOpen) {
+    jujubaDialogueOpen = false;
+    stopJujubaMeow();
+  }
+}
+
+function drawJujubaPrompt() {
+  if (
+    currentRoom !== "quartoLik" ||
+    !nearJujuba ||
+    jujubaDialogueOpen
+  ) return;
+
+  ctx.save();
+
+  const text = "APERTE ESPAÇO PARA FALAR";
+
+  ctx.font = "bold 10px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const width = ctx.measureText(text).width + 20;
+  const height = 22;
+
+  const x = jujuba.x - width / 2;
+  const y = jujuba.y + 58;
+
+  ctx.fillStyle = "rgba(31, 25, 48, 0.90)";
+  ctx.fillRect(x, y, width, height);
+
+  ctx.fillStyle = "#fff2df";
+  ctx.fillText(
+    text,
+    jujuba.x,
+    y + height / 2
+  );
+
+  ctx.restore();
+}
+
+function drawJujubaDialogue() {
+  if (
+    currentRoom !== "quartoLik" ||
+    !jujubaDialogueOpen
+  ) return;
+
+  ctx.save();
+
+  const message =
+    "Miau! Oi, mamãe! Você está procurando o Nathan?";
+
+  const width = 260;
+  const padding = 12;
+  const lineHeight = 16;
+
+  ctx.font = "bold 11px monospace";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+
+  // Quebra automática de linha
+  const words = message.split(" ");
+  const lines = [];
+
+  let line = "";
+
+  for (const word of words) {
+    const testLine = line
+      ? line + " " + word
+      : word;
+
+    if (
+      ctx.measureText(testLine).width >
+      width - padding * 2 &&
+      line
+    ) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = testLine;
+    }
+  }
+
+  if (line) lines.push(line);
+
+  const height =
+    lines.length * lineHeight + padding * 2;
+
+  const x = Math.max(
+    8,
+    Math.min(W - width - 8, jujuba.x - width / 2)
+  );
+
+  const y = Math.max(
+    32,
+    jujuba.y - 50 - height
+  );
+
+  // Sombra
+  ctx.fillStyle = "#382b43";
+  ctx.fillRect(x + 3, y + 3, width, height);
+
+  // Fundo
+  ctx.fillStyle = "#fff2df";
+  ctx.fillRect(x, y, width, height);
+
+  // Borda
+  ctx.strokeStyle = "#82658e";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x, y, width, height);
+
+  // Ponta do balão
+  ctx.fillStyle = "#fff2df";
+  ctx.beginPath();
+  ctx.moveTo(jujuba.x - 6, y + height);
+  ctx.lineTo(jujuba.x + 6, y + height);
+  ctx.lineTo(jujuba.x, y + height + 8);
+  ctx.closePath();
+  ctx.fill();
+
+  // Texto
+  ctx.fillStyle = "#382b43";
+
+  lines.forEach((text, index) => {
+    ctx.fillText(
+      text,
+      x + padding,
+      y + padding + index * lineHeight
+    );
+  });
+
+  ctx.restore();
+}
+
+
 // ======================================
 // LOOP PRINCIPAL
 // ======================================
@@ -1602,6 +1866,7 @@ function gameLoop(timestamp = 0) {
 
   // Atualiza o jogador
   updatePlayer(deltaTime);
+  updateJujubaProximity();
 
   // Desenha o cômodo atual
  
@@ -1639,9 +1904,10 @@ if (currentRoom === "quintalBob") {
   stopBobBark();
 }
 
-// Móveis do quarto da Likeily
+// Móveis e Jujuba no quarto da Likeily
 if (currentRoom === "quartoLik") {
   drawLikeilyRoomFurniture();
+  drawJujuba();
 }
 // Personagem controlado
 drawPlayer();
@@ -1667,9 +1933,17 @@ drawCharacterName(
   player.x + player.width / 2,
   spriteTop + (isLikeily ? 50 : -14)
 );
+// Interação com José
+if (currentRoom === "frente") {
+  drawJoseInteractionPrompt();
+}
 
-  // Próximo frame
-  animationId = requestAnimationFrame(gameLoop);
+// Interação com Jujuba
+drawJujubaPrompt();
+drawJujubaDialogue();
+
+// Próximo frame
+animationId = requestAnimationFrame(gameLoop);
 }
 
 function drawLikeilyBed(x, y) {
@@ -2064,6 +2338,31 @@ document.addEventListener(
     const key = event.key.startsWith("Arrow")
       ? event.key
       : event.key.toLowerCase();
+
+// Conversar com Jujuba usando Espaço
+if (
+  event.code === "Space" &&
+  gameStarted &&
+  currentRoom === "quartoLik" &&
+  document.getElementById("world-screen")
+    ?.classList.contains("active")
+) {
+  event.preventDefault();
+
+  if (event.repeat) return;
+
+  if (nearJujuba || jujubaDialogueOpen) {
+    jujubaDialogueOpen = !jujubaDialogueOpen;
+
+    if (jujubaDialogueOpen) {
+      playJujubaMeow();
+    } else {
+      stopJujubaMeow();
+    }
+  }
+
+  return;
+}
 
           // Conversar com José usando Espaço
     if (
