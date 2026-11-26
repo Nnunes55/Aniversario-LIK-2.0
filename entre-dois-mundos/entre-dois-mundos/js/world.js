@@ -27,6 +27,20 @@ jujubaSprite.onerror = () => {
   console.error("Erro ao carregar o sprite da Jujuba!");
 };
 
+const branquinhaSprite = new Image();
+branquinhaSprite.src =
+  "assets/characters/sprintes/Branquinha.png";
+
+let branquinhaLoaded = false;
+
+branquinhaSprite.onload = () => {
+  branquinhaLoaded = true;
+};
+
+branquinhaSprite.onerror = () => {
+  console.error("Erro ao carregar a Branquinha!");
+};
+
 // ======================================
 // GATO Jujuba
 // ======================================
@@ -34,11 +48,40 @@ const jujuba = {
   x: 220,
   y: 105,
   size: 65,
-  interactionDistance: 115
+  interactionDistance: 150
 };
+
+const branquinha = {
+  x: 455,
+  y: 170,
+  size: 65,
+  interactionDistance: 130
+};
+
+let nearBranquinha = false;
+let branquinhaDialogueOpen = false;
 
 let nearJujuba = false;
 let jujubaDialogueOpen = false;
+
+
+// ======================================
+// PRIMEIRO PRESENTE
+// ======================================
+
+let firstGiftUnlocked = false;
+let firstGiftCompleted = false;
+let giftMessageOpen = false;
+let giftVideoPlaying = false;
+
+let giftVideoLastTime = 0;
+let giftMusicWasPlaying = false;
+
+const giftVideo =
+  document.getElementById("gift-video");
+
+const giftVideoOverlay =
+  document.getElementById("gift-video-overlay");
 
 // ======================================
 // SOM DO MIADO DA JUJUBA
@@ -1233,6 +1276,36 @@ const likeilyRoomObstacles = [
   { x: 449, y: 186, width: 142, height: 154 }
 ];
 
+// ======================================
+// OBSTÁCULOS DO QUARTO DA MÃE
+// ======================================
+
+const motherRoomObstacles = [
+  // Armário
+  {
+    x: 58,
+    y: 64,
+    width: 94,
+    height: 178
+  },
+
+  // Cama de casal
+  {
+    x: 350,
+    y: 48,
+    width: 210,
+    height: 174
+  },
+
+  // Penteadeira
+  {
+    x: 390,
+    y: 282,
+    width: 185,
+    height: 65
+  }
+];
+
 function canMoveTo(x, y) {
   const box = playerBox(x, y);
 
@@ -1265,27 +1338,36 @@ function canMoveTo(x, y) {
     }
   }
 
-  // Colisão com os móveis da Likeily
-  if (currentRoom === "quartoLik") {
+// Colisão com os móveis dos quartos
+if (
+  currentRoom === "quartoLik" ||
+  currentRoom === "quartoMae"
+) {
 
-    const isLikeily =
-      window.selectedCharacter === "likeily";
+  const isLikeily =
+    window.selectedCharacter === "likeily";
 
-    const furnitureHitbox = isLikeily
-      ? {
-          x: x + player.width / 2 - 20,
-          y: y + player.height - 65,
-          width: 40,
-          height: 65
-        }
-      : playerBox(x, y);
-
-    for (const obstacle of likeilyRoomObstacles) {
-      if (overlaps(furnitureHitbox, obstacle)) {
-        return false;
+  const furnitureHitbox = isLikeily
+    ? {
+        x: x + player.width / 2 - 20,
+        y: y + player.height - 80,
+        width: 40,
+        height: 80
       }
+    : playerBox(x, y);
+
+  // Seleciona os obstáculos do cômodo atual
+  const obstacles =
+    currentRoom === "quartoLik"
+      ? likeilyRoomObstacles
+      : motherRoomObstacles;
+
+  for (const obstacle of obstacles) {
+    if (overlaps(furnitureHitbox, obstacle)) {
+      return false;
     }
   }
+}
 
   return true;
 }
@@ -1622,43 +1704,35 @@ function drawPlayer() {
     return;
   }
 
-  // Dois quadros lado a lado
-  const frameWidth =
-    likeilySprite.naturalWidth / 2;
+  // Divide a imagem em dois frames
+  const frameWidth = likeilySprite.naturalWidth / 2;
+  const frameHeight = likeilySprite.naturalHeight;
 
-  const frameHeight =
-    likeilySprite.naturalHeight;
-
+  // Alterna os frames durante a caminhada
   const frame = walking ? walkFrame : 0;
 
-  // Tamanho visual do sprite
-  const size = 180;
+  // Tamanho do personagem
+  const height = 110;
+  const width = height * (frameWidth / frameHeight);
+
+  const drawX =
+    player.x + player.width / 2 - width / 2;
+
+  const drawY =
+    player.y + player.height - height;
 
   ctx.imageSmoothingEnabled = false;
 
-  // Centraliza o sprite no personagem
-  const drawX =
-    player.x +
-    player.width / 2 -
-    size / 2;
-
-  const drawY =
-    player.y +
-    player.height -
-    size;
-
   ctx.drawImage(
     likeilySprite,
-
     frame * frameWidth,
     0,
     frameWidth,
     frameHeight,
-
     Math.round(drawX),
     Math.round(drawY),
-    size,
-    size
+    width,
+    height
   );
 }
 
@@ -1702,12 +1776,19 @@ function updateJujubaProximity() {
     return;
   }
 
+  const isLikeily =
+    window.selectedCharacter === "likeily";
+
+  // Centro horizontal da personagem
   const playerCenterX =
     player.x + player.width / 2;
 
-  const playerCenterY =
-    player.y + player.height / 2;
+  // Centro visual da personagem
+  const playerCenterY = isLikeily
+    ? player.y + player.height - 55
+    : player.y + player.height / 2;
 
+  // Calcula a distância até Jujuba
   const distance = Math.hypot(
     playerCenterX - jujuba.x,
     playerCenterY - jujuba.y
@@ -1716,6 +1797,7 @@ function updateJujubaProximity() {
   nearJujuba =
     distance < jujuba.interactionDistance;
 
+  // Fecha o diálogo ao se afastar
   if (!nearJujuba && jujubaDialogueOpen) {
     jujubaDialogueOpen = false;
     stopJujubaMeow();
@@ -1765,7 +1847,7 @@ function drawJujubaDialogue() {
   ctx.save();
 
   const message =
-    "Miau! Oi, mamãe! Você está procurando o Nathan?";
+    "Miau! Oi, mamãe! Você está procurando o Nathan? Acho que ele está no quarto da sua mãe!";
 
   const width = 260;
   const padding = 12;
@@ -1849,6 +1931,659 @@ function drawJujubaDialogue() {
   ctx.restore();
 }
 
+function drawMotherWardrobe() {
+  const x = 58;
+  const y = 64;
+  const w = 94;
+  const h = 178;
+
+  // Sombra
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 5, y + 6, w, h);
+
+  // Estrutura
+  ctx.fillStyle = "#79543E";
+  ctx.fillRect(x, y, w, h);
+
+  // Portas
+  ctx.fillStyle = "#BA906B";
+  ctx.fillRect(x + 5, y + 5, 40, h - 14);
+  ctx.fillRect(x + 49, y + 5, 40, h - 14);
+
+  // Molduras
+  ctx.strokeStyle = "#9E7454";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 10, y + 11, 30, h - 26);
+  ctx.strokeRect(x + 54, y + 11, 30, h - 26);
+
+  // Puxadores
+  ctx.fillStyle = "#E7C89A";
+  ctx.fillRect(x + 36, y + 76, 4, 24);
+  ctx.fillRect(x + 54, y + 76, 4, 24);
+
+  // Base
+  ctx.fillStyle = "#63432F";
+  ctx.fillRect(x, y + h - 8, w, 8);
+}
+
+function drawMotherBed() {
+  const x = 350;
+  const y = 48;
+  const w = 210;
+  const h = 174;
+
+  // Sombra
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 5, y + 7, w, h);
+
+  // Estrutura de madeira
+  ctx.fillStyle = "#79543E";
+  ctx.fillRect(x, y, w, h);
+
+  // Colchão
+  ctx.fillStyle = "#FFF1DF";
+  ctx.fillRect(x + 7, y + 10, w - 14, h - 17);
+
+  // Cabeceira
+  ctx.fillStyle = "#A77B58";
+  ctx.fillRect(x, y, w, 10);
+
+  // Travesseiros
+  for (let i = 0; i < 2; i++) {
+    const px = x + 20 + i * 100;
+
+    ctx.fillStyle = "#DCCFC5";
+    ctx.fillRect(px + 2, y + 19, 72, 35);
+
+    ctx.fillStyle = "#FFF9F1";
+    ctx.fillRect(px, y + 16, 72, 35);
+
+    ctx.fillStyle = "#E8DED5";
+    ctx.fillRect(px + 5, y + 43, 62, 4);
+  }
+
+  // Cobertor
+  ctx.fillStyle = "#8FA99A";
+  ctx.fillRect(x + 7, y + 67, w - 14, h - 74);
+
+  // Dobra do cobertor
+  ctx.fillStyle = "#B9CDBE";
+  ctx.fillRect(x + 7, y + 67, w - 14, 14);
+
+  // Detalhes do tecido
+  ctx.fillStyle = "#A1B9AB";
+
+  for (let i = 20; i < w - 15; i += 24) {
+    ctx.fillRect(x + i, y + 90, 2, 68);
+  }
+
+  // Acabamento inferior
+  ctx.fillStyle = "#718F80";
+  ctx.fillRect(x + 7, y + h - 15, w - 14, 8);
+}
+
+
+function drawMotherDressingTable() {
+  const x = 390;
+  const y = 282;
+  const w = 185;
+  const h = 65;
+
+  // Sombra
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 5, y + 5, w, h);
+
+  // Estrutura da mesa
+  ctx.fillStyle = "#80583E";
+  ctx.fillRect(x, y, w, h);
+
+  // Superfície de madeira
+  ctx.fillStyle = "#C69B76";
+  ctx.fillRect(x + 4, y + 4, w - 8, h - 12);
+
+  // Detalhes da madeira
+  ctx.fillStyle = "#B68A66";
+  ctx.fillRect(x + 6, y + 20, w - 12, 1);
+  ctx.fillRect(x + 6, y + 40, w - 12, 1);
+
+  // Espelho
+  ctx.fillStyle = "#D7B28A";
+  ctx.fillRect(x + 62, y + 5, 62, 30);
+
+  ctx.fillStyle = "#ABC4D2";
+  ctx.fillRect(x + 66, y + 9, 54, 22);
+
+  // Reflexos do espelho
+  ctx.fillStyle = "#E3F0F5";
+  ctx.fillRect(x + 71, y + 12, 4, 15);
+  ctx.fillRect(x + 78, y + 12, 2, 10);
+
+  // Perfume rosa
+  ctx.fillStyle = "#D78EA8";
+  ctx.fillRect(x + 14, y + 17, 14, 20);
+
+  ctx.fillStyle = "#F3B9CE";
+  ctx.fillRect(x + 17, y + 20, 3, 13);
+
+  ctx.fillStyle = "#D9B66E";
+  ctx.fillRect(x + 17, y + 12, 8, 5);
+
+  // Perfume lilás
+  ctx.fillStyle = "#A58AC3";
+  ctx.fillRect(x + 34, y + 23, 12, 16);
+
+  ctx.fillStyle = "#E5D4A6";
+  ctx.fillRect(x + 37, y + 18, 6, 5);
+
+  // Batom
+  ctx.fillStyle = "#392D38";
+  ctx.fillRect(x + 137, y + 22, 7, 17);
+
+  ctx.fillStyle = "#B84762";
+  ctx.fillRect(x + 138, y + 15, 5, 8);
+
+  // Paleta de maquiagem
+  ctx.fillStyle = "#49323E";
+  ctx.fillRect(x + 65, y + 41, 48, 14);
+
+  const colors = [
+    "#E9B5A3",
+    "#C98479",
+    "#A85D70",
+    "#795064"
+  ];
+
+  colors.forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x + 69 + i * 11, y + 44, 8, 8);
+  });
+
+  // Escova de cabelo
+  ctx.fillStyle = "#684536";
+  ctx.fillRect(x + 155, y + 15, 14, 19);
+  ctx.fillRect(x + 160, y + 34, 4, 17);
+
+  ctx.fillStyle = "#392B28";
+
+  for (let i = 0; i < 3; i++) {
+    ctx.fillRect(x + 158 + i * 4, y + 18, 2, 13);
+  }
+
+  // Gavetas
+  ctx.fillStyle = "#9E7150";
+  ctx.fillRect(x + 4, y + h - 8, w - 8, 8);
+
+  ctx.fillStyle = "#E4C49A";
+  ctx.fillRect(x + 42, y + h - 5, 16, 2);
+  ctx.fillRect(x + 127, y + h - 5, 16, 2);
+}
+
+function drawMotherBedroomFurniture() {
+  drawMotherWardrobe();
+  drawMotherBed();
+  drawMotherDressingTable();
+}
+
+function drawBranquinha() {
+  if (currentRoom !== "quartoMae") return;
+
+  if (!branquinhaLoaded) return;
+
+  ctx.save();
+
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.drawImage(
+    branquinhaSprite,
+    branquinha.x - branquinha.size / 2,
+    branquinha.y - branquinha.size / 2,
+    branquinha.size,
+    branquinha.size
+  );
+
+  ctx.restore();
+
+  drawCharacterName(
+    "Branquinha",
+    branquinha.x,
+    branquinha.y - branquinha.size / 2 - 13
+  );
+}
+
+
+function updateBranquinhaProximity() {
+  if (currentRoom !== "quartoMae") {
+    nearBranquinha = false;
+    branquinhaDialogueOpen = false;
+    return;
+  }
+
+  const isLikeily =
+    window.selectedCharacter === "likeily";
+
+  const playerCenterX =
+    player.x + player.width / 2;
+
+  const playerCenterY = isLikeily
+    ? player.y + player.height - 55
+    : player.y + player.height / 2;
+
+  const distance = Math.hypot(
+    playerCenterX - branquinha.x,
+    playerCenterY - branquinha.y
+  );
+
+  nearBranquinha =
+    distance < branquinha.interactionDistance;
+
+  if (!nearBranquinha) {
+    branquinhaDialogueOpen = false;
+  }
+}
+
+function drawBranquinhaPrompt() {
+  if (
+    currentRoom !== "quartoMae" ||
+    !nearBranquinha ||
+    branquinhaDialogueOpen
+  ) return;
+
+  ctx.save();
+
+  const text = "APERTE ESPAÇO PARA FALAR";
+
+  ctx.font = "bold 10px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const width = ctx.measureText(text).width + 20;
+  const height = 22;
+
+  const x = branquinha.x - width / 2;
+  const y = branquinha.y + 58;
+
+  ctx.fillStyle = "rgba(31, 25, 48, 0.90)";
+  ctx.fillRect(x, y, width, height);
+
+  ctx.fillStyle = "#fff2df";
+  ctx.fillText(
+    text,
+    branquinha.x,
+    y + height / 2
+  );
+
+  ctx.restore();
+}
+function drawBranquinhaDialogue() {
+  if (
+    currentRoom !== "quartoMae" ||
+    !branquinhaDialogueOpen
+  ) return;
+
+  ctx.save();
+
+  const message =
+    "Nathan passou por aqui há pouco tempo, e ele deixou um presente pra você aqui. Veja isso, mamãe!";
+
+  const width = 280;
+  const padding = 12;
+  const lineHeight = 16;
+
+  ctx.font = "bold 11px monospace";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+
+  // Quebra automática de linha
+  const words = message.split(" ");
+  const lines = [];
+  let line = "";
+
+  for (const word of words) {
+    const testLine = line
+      ? line + " " + word
+      : word;
+
+    if (
+      ctx.measureText(testLine).width >
+      width - padding * 2 && line
+    ) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = testLine;
+    }
+  }
+
+  if (line) lines.push(line);
+
+  const height =
+    lines.length * lineHeight + padding * 2;
+
+  const x = Math.max(
+    8,
+    Math.min(
+      canvas.width - width - 8,
+      branquinha.x - width / 2
+    )
+  );
+
+  const y = Math.max(
+    32,
+    branquinha.y - branquinha.size / 2 - height - 30
+  );
+
+  // Sombra
+  ctx.fillStyle = "#302638";
+  ctx.fillRect(x + 3, y + 3, width, height);
+
+  // Borda
+  ctx.fillStyle = "#806486";
+  ctx.fillRect(x, y, width, height);
+
+  // Fundo
+  ctx.fillStyle = "#fff2df";
+  ctx.fillRect(
+    x + 3,
+    y + 3,
+    width - 6,
+    height - 6
+  );
+
+  // Ponta do balão
+  ctx.fillRect(
+    branquinha.x - 6,
+    y + height - 2,
+    12,
+    10
+  );
+
+  // Texto
+  ctx.fillStyle = "#392e40";
+
+  lines.forEach((line, index) => {
+    ctx.fillText(
+      line,
+      x + padding,
+      y + padding + index * lineHeight
+    );
+  });
+
+  ctx.restore();
+}
+
+function drawFirstGiftMessage() {
+  if (!giftMessageOpen) return;
+
+  ctx.save();
+
+  const W = canvas.width;
+  const H = canvas.height;
+
+  // Escurece o cenário
+  ctx.fillStyle = "rgba(15, 10, 25, 0.85)";
+  ctx.fillRect(0, 0, W, H);
+
+  const boxWidth = 420;
+  const boxHeight = 270;
+
+  const x = (W - boxWidth) / 2;
+  const y = (H - boxHeight) / 2;
+
+  // Sombra
+  ctx.fillStyle = "#100c19";
+  ctx.fillRect(
+    x + 5,
+    y + 5,
+    boxWidth,
+    boxHeight
+  );
+
+  // Borda dourada
+  ctx.fillStyle = "#e9c477";
+  ctx.fillRect(x, y, boxWidth, boxHeight);
+
+  // Borda interna
+  ctx.fillStyle = "#9475b5";
+  ctx.fillRect(
+    x + 3,
+    y + 3,
+    boxWidth - 6,
+    boxHeight - 6
+  );
+
+  // Fundo
+  ctx.fillStyle = "#241b36";
+  ctx.fillRect(
+    x + 6,
+    y + 6,
+    boxWidth - 12,
+    boxHeight - 12
+  );
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  // Título
+  ctx.fillStyle = "#f6d78c";
+  ctx.font = "bold 17px monospace";
+
+  ctx.fillText(
+    "PRESENTE DESBLOQUEADO!",
+    W / 2,
+    y + 28
+  );
+
+  // Animação do presente
+  const floating =
+    Math.sin(performance.now() / 250) * 4;
+
+  const giftX = W / 2 - 30;
+  const giftY = y + 65 + floating;
+
+  // Caixa do presente
+  ctx.fillStyle = "#ac6d9e";
+  ctx.fillRect(giftX, giftY, 60, 48);
+
+  // Tampa
+  ctx.fillStyle = "#d19ac1";
+  ctx.fillRect(
+    giftX - 5,
+    giftY - 8,
+    70,
+    15
+  );
+
+  // Fita vertical
+  ctx.fillStyle = "#f6ca77";
+  ctx.fillRect(
+    giftX + 25,
+    giftY - 8,
+    10,
+    56
+  );
+
+  // Laço
+  ctx.fillRect(
+    giftX + 12,
+    giftY - 19,
+    15,
+    10
+  );
+
+  ctx.fillRect(
+    giftX + 33,
+    giftY - 19,
+    15,
+    10
+  );
+
+  // Mensagem principal
+  ctx.fillStyle = "#fff2df";
+  ctx.font = "bold 15px monospace";
+
+  ctx.fillText(
+    "Você recebeu o primeiro",
+    W / 2,
+    y + 150
+  );
+
+  ctx.fillText(
+    "presente do Nathan!",
+    W / 2,
+    y + 172
+  );
+
+  // Mensagem romântica
+  ctx.fillStyle = "#e3b4d7";
+  ctx.font = "12px monospace";
+
+  ctx.fillText(
+    "♥ Um presente especial para você ♥",
+    W / 2,
+    y + 200
+  );
+
+  // Texto piscando
+  const blink =
+    Math.floor(performance.now() / 500) % 2;
+
+  if (blink === 0) {
+    ctx.fillStyle = "#f6d78c";
+    ctx.font = "bold 12px monospace";
+
+    ctx.fillText(
+      "APERTE ESPAÇO PARA ABRIR",
+      W / 2,
+      y + 240
+    );
+  }
+
+  ctx.restore();
+}
+
+function playFirstGiftVideo() {
+  if (giftVideoPlaying) return;
+
+  giftMessageOpen = false;
+  giftVideoPlaying = true;
+  giftVideoLastTime = 0;
+
+  // Limpa as teclas pressionadas
+  keys.clear();
+
+  // Pausa a música de fundo
+  const music =
+    document.getElementById("background-music");
+
+  giftMusicWasPlaying = music && !music.paused;
+
+  if (music) {
+    music.pause();
+  }
+
+  // Exibe o vídeo
+  giftVideoOverlay.classList.add("active");
+
+  giftVideo.currentTime = 0;
+  giftVideo.playbackRate = 1;
+  giftVideo.volume = 1;
+
+  giftVideo.play().catch((error) => {
+    console.error("Erro ao reproduzir presente:", error);
+
+    giftVideoPlaying = false;
+    giftMessageOpen = true;
+
+    giftVideoOverlay.classList.remove("active");
+
+    if (music && giftMusicWasPlaying) {
+      music.play().catch(() => {});
+    }
+  });
+}
+
+// Impede que o vídeo seja pausado
+giftVideo.addEventListener("pause", () => {
+  if (
+    giftVideoPlaying &&
+    !giftVideo.ended &&
+    !giftVideo.error
+  ) {
+    giftVideo.play().catch(() => {});
+  }
+});
+
+// Registra o tempo normal da reprodução
+giftVideo.addEventListener("timeupdate", () => {
+  if (giftVideoPlaying && !giftVideo.seeking) {
+    giftVideoLastTime = giftVideo.currentTime;
+  }
+});
+
+// Impede que o vídeo seja avançado
+giftVideo.addEventListener("seeking", () => {
+  if (!giftVideoPlaying) return;
+
+  if (
+    Math.abs(
+      giftVideo.currentTime - giftVideoLastTime
+    ) > 0.5
+  ) {
+    giftVideo.currentTime = giftVideoLastTime;
+  }
+});
+
+// Impede alteração da velocidade
+giftVideo.addEventListener("ratechange", () => {
+  if (giftVideoPlaying) {
+    giftVideo.playbackRate = 1;
+  }
+});
+
+// Bloqueia o menu do botão direito
+giftVideoOverlay.addEventListener(
+  "contextmenu",
+  (event) => {
+    event.preventDefault();
+  }
+);
+
+giftVideo.addEventListener("ended", () => {
+
+  giftVideoPlaying = false;
+  firstGiftCompleted = true;
+
+  giftVideoOverlay.classList.remove("active");
+
+  keys.clear();
+
+  // Retoma a música de fundo
+  const music =
+    document.getElementById("background-music");
+
+  if (music && giftMusicWasPlaying) {
+    music.play().catch(() => {});
+  }
+
+});
+
+giftVideo.addEventListener("error", () => {
+  if (!giftVideoPlaying) return;
+
+  giftVideoPlaying = false;
+  giftMessageOpen = true;
+
+  giftVideoOverlay.classList.remove("active");
+
+  const music =
+    document.getElementById("background-music");
+
+  if (music && giftMusicWasPlaying) {
+    music.play().catch(() => {});
+  }
+
+  console.error("Erro no arquivo presente1.mp4");
+});
 
 // ======================================
 // LOOP PRINCIPAL
@@ -1865,8 +2600,11 @@ function gameLoop(timestamp = 0) {
   lastFrameTime = timestamp;
 
   // Atualiza o jogador
+if (!giftMessageOpen && !giftVideoPlaying) {
   updatePlayer(deltaTime);
-  updateJujubaProximity();
+}
+updateJujubaProximity();
+updateBranquinhaProximity();
 
   // Desenha o cômodo atual
  
@@ -1909,6 +2647,13 @@ if (currentRoom === "quartoLik") {
   drawLikeilyRoomFurniture();
   drawJujuba();
 }
+
+// Móveis do quarto da mãe
+if (currentRoom === "quartoMae") {
+  drawMotherBedroomFurniture();
+  drawBranquinha();
+}
+
 // Personagem controlado
 drawPlayer();
 
@@ -1917,21 +2662,15 @@ if (currentRoom === "frente" && joseDialogueOpen) {
   drawJoseDialogue();
 }
 // Desenha o nome do personagem escolhido
-const isLikeily = window.selectedCharacter === "likeily";
+const isLikeily =
+  window.selectedCharacter === "likeily";
 
 const playerName = isLikeily ? "Likeily" : "Nathan";
-
-const spriteSize = isLikeily ? 180 : 24;
-
-// Mesmo cálculo de posicionamento vertical do drawPlayer()
-const spriteTop = isLikeily
-  ? player.y + player.height - spriteSize
-  : player.y;
 
 drawCharacterName(
   playerName,
   player.x + player.width / 2,
-  spriteTop + (isLikeily ? 50 : -14)
+  isLikeily ? player.y - 85 : player.y - 14
 );
 // Interação com José
 if (currentRoom === "frente") {
@@ -1941,8 +2680,11 @@ if (currentRoom === "frente") {
 // Interação com Jujuba
 drawJujubaPrompt();
 drawJujubaDialogue();
+drawBranquinhaPrompt();
+drawBranquinhaDialogue();
 
 // Próximo frame
+drawFirstGiftMessage();
 animationId = requestAnimationFrame(gameLoop);
 }
 
@@ -2363,7 +3105,56 @@ if (
 
   return;
 }
+// Bloqueia comandos durante o vídeo
+if (giftVideoPlaying) {
+  event.preventDefault();
+  return;
+}
 
+// Interação com a tela de recompensa
+if (giftMessageOpen) {
+
+  event.preventDefault();
+
+  if (
+    event.code === "Space" &&
+    !event.repeat
+  ) {
+    playFirstGiftVideo();
+  }
+
+  return;
+}
+
+if (
+  event.code === "Space" &&
+  currentRoom === "quartoMae"
+) {
+  event.preventDefault();
+
+  if (event.repeat) return;
+
+  if (branquinhaDialogueOpen) {
+
+  branquinhaDialogueOpen = false;
+
+  // Desbloqueia o primeiro presente
+  if (!firstGiftUnlocked) {
+
+    firstGiftUnlocked = true;
+    giftMessageOpen = true;
+
+    keys.clear();
+  }
+
+  return;
+}
+
+  if (nearBranquinha) {
+    branquinhaDialogueOpen = true;
+    return;
+  }
+}
           // Conversar com José usando Espaço
     if (
       event.code === "Space" &&
