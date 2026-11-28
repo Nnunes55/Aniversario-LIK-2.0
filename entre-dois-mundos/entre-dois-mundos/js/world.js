@@ -1305,9 +1305,6 @@ const likeilyRoomObstacles = [
 // ======================================
 
 const livingRoomObstacles = [
-  // Cadeira
-  { x: 90, y: 86, width: 46, height: 65 },
-
   // Mesa de costura
   { x: 40, y: 164, width: 155, height: 76 },
 
@@ -1322,6 +1319,44 @@ const livingRoomObstacles = [
 
   // Televisão
   { x: 390, y: 303, width: 140, height: 44 }
+];
+
+// ======================================
+// OBSTÁCULOS DA COZINHA
+// ======================================
+
+const kitchenObstacles = [
+
+  // Balcão
+  { x: 35, y: 35, width: 570, height: 40 },
+
+  // Geladeira
+  { x: 38, y: 86, width: 52, height: 61 },
+
+  // Fogão
+  { x: 534, y: 86, width: 68, height: 65 },
+
+  // Armário esquerdo
+  { x: 38, y: 242, width: 53, height: 102 },
+
+  // Armário direito
+  { x: 552, y: 242, width: 53, height: 102 },
+
+  // Mesa de jantar
+  { x: 198, y: 239, width: 150, height: 75 },
+
+  // Cadeiras superiores
+  { x: 220, y: 192, width: 26, height: 30 },
+  { x: 280, y: 192, width: 26, height: 30 },
+
+  // Cadeiras inferiores
+  { x: 220, y: 316, width: 26, height: 30 },
+  { x: 280, y: 316, width: 26, height: 30 },
+
+  // Cadeiras laterais
+  { x: 158, y: 260, width: 30, height: 26 },
+  { x: 353, y: 260, width: 30, height: 26 }
+
 ];
 // ======================================
 // OBSTÁCULOS DO QUARTO DA MÃE
@@ -1428,6 +1463,22 @@ if (
 
   for (const obstacle of obstacles) {
     if (overlaps(furnitureHitbox, obstacle)) {
+      return false;
+    }
+  }
+}
+// Colisão com os móveis da cozinha
+if (currentRoom === "cozinha") {
+
+  const feetHitbox = {
+    x: x + player.width / 2 - 12,
+    y: y + player.height - 18,
+    width: 24,
+    height: 18
+  };
+
+  for (const obstacle of kitchenObstacles) {
+    if (overlaps(feetHitbox, obstacle)) {
       return false;
     }
   }
@@ -2766,38 +2817,6 @@ const catY = gatoLaranja.y + progress * 74;
 // MÓVEIS DA SALA
 // ======================================
 
-// CADEIRA DA MESA DE COSTURA
-function drawSewingChair() {
-  const x = 90;
-  const y = 86;
-  const w = 46;
-  const h = 65;
-
-  ctx.fillStyle = "#00000025";
-  ctx.fillRect(x + 4, y + 5, w, h);
-
-  // Estrutura
-  ctx.fillStyle = "#79543E";
-  ctx.fillRect(x, y, w, h);
-
-  // Encosto
-  ctx.fillStyle = "#BA906B";
-  ctx.fillRect(x + 4, y + 4, w - 8, 22);
-
-  // Assento
-  ctx.fillStyle = "#D3B08B";
-  ctx.fillRect(x + 4, y + 30, w - 8, 29);
-
-  // Detalhes
-  ctx.fillStyle = "#9E7454";
-  ctx.fillRect(x + 7, y + 8, w - 14, 3);
-  ctx.fillRect(x + 7, y + 53, w - 14, 3);
-
-  // Pés
-  ctx.fillStyle = "#63432F";
-  ctx.fillRect(x + 3, y + 59, 7, 6);
-  ctx.fillRect(x + w - 10, y + 59, 7, 6);
-}
 
 
 // MESA DE COSTURA
@@ -3084,12 +3103,404 @@ function drawLivingRoomFurniture() {
 
   ctx.imageSmoothingEnabled = false;
 
-  drawSewingChair();
   drawSewingTable();
   drawLivingRoomSmallTable();
   drawRockingChair();
   drawLivingRoomSofa();
   drawLivingRoomTV();
+
+  ctx.restore();
+}
+
+// ======================================
+// MÓVEIS DA COZINHA
+// ======================================
+
+function drawKitchenCounter() {
+  const x = 35;
+  const y = 35;
+  const w = 570;
+  const h = 40;
+
+  // Sombra
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 4, y + 4, w, h);
+
+  // Estrutura de madeira
+  ctx.fillStyle = "#79543E";
+  ctx.fillRect(x, y, w, h);
+
+  // Tampo de pedra
+  ctx.fillStyle = "#D5C8B5";
+  ctx.fillRect(x + 3, y + 3, w - 6, 28);
+
+  ctx.fillStyle = "#E8DFD0";
+  ctx.fillRect(x + 3, y + 3, w - 6, 3);
+
+  // Portas do balcão
+  for (let i = 0; i < 8; i++) {
+    const doorX = x + 3 + i * 70;
+
+    ctx.fillStyle = "#B38B65";
+    ctx.fillRect(doorX, y + 32, 67, 6);
+
+    ctx.fillStyle = "#E8C9A0";
+    ctx.fillRect(doorX + 26, y + 33, 15, 2);
+  }
+
+  // Pia
+  const sinkX = 200;
+  const sinkY = 39;
+
+  ctx.fillStyle = "#7B9296";
+  ctx.fillRect(sinkX, sinkY, 64, 25);
+
+  ctx.fillStyle = "#A9C0C2";
+  ctx.fillRect(sinkX + 4, sinkY + 3, 56, 19);
+
+  ctx.fillStyle = "#C6D7D8";
+  ctx.fillRect(sinkX + 4, sinkY + 3, 56, 3);
+
+  // Ralo
+  ctx.fillStyle = "#657A7F";
+  ctx.fillRect(sinkX + 29, sinkY + 13, 6, 6);
+
+  // Torneira
+  ctx.save();
+
+  ctx.strokeStyle = "#E5E9E6";
+  ctx.lineWidth = 4;
+
+  ctx.beginPath();
+  ctx.moveTo(sinkX + 32, sinkY + 10);
+  ctx.lineTo(sinkX + 32, sinkY - 4);
+  ctx.quadraticCurveTo(
+    sinkX + 32, sinkY - 9,
+    sinkX + 38, sinkY - 9
+  );
+  ctx.lineTo(sinkX + 43, sinkY - 9);
+  ctx.lineTo(sinkX + 43, sinkY - 1);
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Detergente
+  ctx.fillStyle = "#D9B16E";
+  ctx.fillRect(275, 46, 12, 16);
+
+  ctx.fillStyle = "#F2E5D1";
+  ctx.fillRect(278, 42, 6, 5);
+
+  // Esponja
+  ctx.fillStyle = "#E4C957";
+  ctx.fillRect(292, 53, 14, 8);
+
+  ctx.fillStyle = "#76916A";
+  ctx.fillRect(292, 59, 14, 2);
+
+  // Tábua de cortar
+  ctx.fillStyle = "#B48A62";
+  ctx.fillRect(430, 42, 36, 19);
+
+  ctx.fillStyle = "#D4AD82";
+  ctx.fillRect(435, 45, 26, 13);
+
+  // Faca sobre a tábua
+  ctx.fillStyle = "#DDE2E0";
+  ctx.fillRect(438, 50, 15, 4);
+
+  ctx.fillStyle = "#514039";
+  ctx.fillRect(453, 50, 8, 4);
+}
+
+function drawKitchenFridge() {
+  const x = 38;
+  const y = 86;
+  const w = 52;
+  const h = 61;
+
+  // Sombra
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 4, y + 4, w, h);
+
+  // Estrutura
+  ctx.fillStyle = "#788B89";
+  ctx.fillRect(x, y, w, h);
+
+  // Porta do congelador
+  ctx.fillStyle = "#E1E7E2";
+  ctx.fillRect(x + 3, y + 3, w - 6, 19);
+
+  // Porta principal
+  ctx.fillStyle = "#D2DCD6";
+  ctx.fillRect(x + 3, y + 25, w - 6, 32);
+
+  // Reflexos
+  ctx.fillStyle = "#F3F6F2";
+  ctx.fillRect(x + 6, y + 5, 3, 14);
+  ctx.fillRect(x + 6, y + 28, 3, 25);
+
+  // Puxadores
+  ctx.fillStyle = "#8B9A99";
+  ctx.fillRect(x + 41, y + 8, 4, 11);
+  ctx.fillRect(x + 41, y + 29, 4, 16);
+
+  // Ímãs decorativos
+  ctx.fillStyle = "#D78B91";
+  ctx.fillRect(x + 14, y + 30, 6, 6);
+
+  ctx.fillStyle = "#E5C777";
+  ctx.fillRect(x + 25, y + 34, 6, 6);
+
+  // Bilhetinho
+  ctx.fillStyle = "#FFF2DF";
+  ctx.fillRect(x + 14, y + 40, 15, 12);
+
+  ctx.fillStyle = "#AFA69A";
+  ctx.fillRect(x + 17, y + 44, 9, 1);
+  ctx.fillRect(x + 17, y + 47, 7, 1);
+}
+
+function drawKitchenStove() {
+  const x = 534;
+  const y = 86;
+  const w = 68;
+  const h = 65;
+
+  // Sombra
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 4, y + 4, w, h);
+
+  // Estrutura
+  ctx.fillStyle = "#6C7273";
+  ctx.fillRect(x, y, w, h);
+
+  // Superfície metálica
+  ctx.fillStyle = "#C4CBCA";
+  ctx.fillRect(x + 3, y + 3, w - 6, 44);
+
+  const burners = [
+    { x: 17, y: 15 },
+    { x: 50, y: 15 },
+    { x: 17, y: 35 },
+    { x: 50, y: 35 }
+  ];
+
+  burners.forEach((burner) => {
+    const bx = x + burner.x;
+    const by = y + burner.y;
+
+    // Boca do fogão
+    ctx.fillStyle = "#42464A";
+
+    ctx.beginPath();
+    ctx.arc(bx, by, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#72787B";
+
+    ctx.beginPath();
+    ctx.arc(bx, by, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Grades
+    ctx.fillStyle = "#292D30";
+    ctx.fillRect(bx - 10, by - 1, 20, 2);
+    ctx.fillRect(bx - 1, by - 10, 2, 20);
+  });
+
+  // Painel de controle
+  ctx.fillStyle = "#353A40";
+  ctx.fillRect(x + 5, y + 50, 58, 12);
+
+  // Botões
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = "#AEB7B7";
+
+    ctx.beginPath();
+    ctx.arc(
+      x + 13 + i * 14,
+      y + 55,
+      3,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  }
+}
+
+function drawKitchenCabinet(x, y) {
+  const w = 53;
+  const h = 102;
+
+  // Sombra
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 4, y + 4, w, h);
+
+  // Estrutura de madeira
+  ctx.fillStyle = "#79543E";
+  ctx.fillRect(x, y, w, h);
+
+  // Portas
+  ctx.fillStyle = "#BC946F";
+  ctx.fillRect(x + 4, y + 4, 45, 45);
+  ctx.fillRect(x + 4, y + 53, 45, 45);
+
+  // Molduras das portas
+  ctx.strokeStyle = "#A67B56";
+  ctx.lineWidth = 2;
+
+  ctx.strokeRect(x + 8, y + 8, 37, 37);
+  ctx.strokeRect(x + 8, y + 57, 37, 37);
+
+  // Puxadores
+  ctx.fillStyle = "#E6C79C";
+  ctx.fillRect(x + 23, y + 38, 9, 3);
+  ctx.fillRect(x + 23, y + 61, 9, 3);
+
+  // Detalhes da madeira
+  ctx.fillStyle = "#B08761";
+
+  for (let i = 0; i < 3; i++) {
+    ctx.fillRect(x + 14 + i * 10, y + 12, 1, 20);
+    ctx.fillRect(x + 14 + i * 10, y + 72, 1, 20);
+  }
+}
+
+function drawKitchenChair(x, y, rotation = 0) {
+  ctx.save();
+
+  ctx.translate(x + 13, y + 15);
+  ctx.rotate(rotation);
+
+  // Sombra
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(-10, -12, 26, 30);
+
+  // Estrutura
+  ctx.fillStyle = "#79543E";
+  ctx.fillRect(-13, -15, 26, 30);
+
+  // Encosto
+  ctx.fillStyle = "#A97C57";
+  ctx.fillRect(-10, -12, 20, 7);
+
+  // Assento
+  ctx.fillStyle = "#C9A47D";
+  ctx.fillRect(-10, -3, 20, 15);
+
+  // Detalhes
+  ctx.fillStyle = "#D9B995";
+  ctx.fillRect(-8, -1, 16, 3);
+
+  // Pés
+  ctx.fillStyle = "#63432F";
+  ctx.fillRect(-11, 12, 4, 3);
+  ctx.fillRect(7, 12, 4, 3);
+
+  ctx.restore();
+}
+
+function drawKitchenDiningTable() {
+  const x = 198;
+  const y = 239;
+  const w = 150;
+  const h = 75;
+
+  // Sombra
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 4, y + 4, w, h);
+
+  // Estrutura
+  ctx.fillStyle = "#79543E";
+  ctx.fillRect(x, y, w, h);
+
+  // Tampo de madeira
+  ctx.fillStyle = "#BD956D";
+  ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+
+  // Detalhes da madeira
+  ctx.fillStyle = "#AC815B";
+
+  for (let i = 0; i < 4; i++) {
+    ctx.fillRect(x + 5, y + 12 + i * 16, w - 10, 1);
+  }
+
+  // Toalha central
+  ctx.fillStyle = "#E5DCC3";
+  ctx.fillRect(x + 52, y + 4, 46, h - 8);
+
+  ctx.fillStyle = "#D6B7A1";
+  ctx.fillRect(x + 57, y + 4, 36, h - 8);
+
+  // Fruteira
+  ctx.fillStyle = "#F2E8D4";
+
+  ctx.beginPath();
+  ctx.ellipse(
+    x + 75,
+    y + 38,
+    17,
+    12,
+    0,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
+
+  // Frutas
+  const fruits = [
+    { x: 69, y: 36, color: "#C96C4C" },
+    { x: 81, y: 40, color: "#DCA54C" },
+    { x: 80, y: 31, color: "#8CA76C" },
+    { x: 72, y: 43, color: "#E5C65D" }
+  ];
+
+  fruits.forEach((fruit) => {
+    ctx.fillStyle = fruit.color;
+
+    ctx.beginPath();
+    ctx.arc(
+      x + fruit.x,
+      y + fruit.y,
+      6,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  });
+}
+function drawKitchenFurniture() {
+  ctx.save();
+
+  ctx.imageSmoothingEnabled = false;
+
+  drawKitchenCounter();
+  drawKitchenFridge();
+  drawKitchenStove();
+
+  // Armário esquerdo
+  drawKitchenCabinet(38, 242);
+
+  // Armário direito
+  drawKitchenCabinet(552, 242);
+
+  // Cadeiras superiores
+  drawKitchenChair(220, 192, 0);
+  drawKitchenChair(280, 192, 0);
+
+  // Cadeiras inferiores
+  drawKitchenChair(220, 316, Math.PI);
+  drawKitchenChair(280, 316, Math.PI);
+
+  // Cadeira esquerda
+  drawKitchenChair(160, 258, -Math.PI / 2);
+
+  // Cadeira direita
+  drawKitchenChair(355, 258, Math.PI / 2);
+
+  // Mesa de jantar
+  drawKitchenDiningTable();
 
   ctx.restore();
 }
@@ -3122,6 +3533,11 @@ drawRoom();
 // Móveis da sala
 if (currentRoom === "sala") {
   drawLivingRoomFurniture();
+}
+
+// Móveis da cozinha
+if (currentRoom === "cozinha") {
+  drawKitchenFurniture();
 }
 // Quintal da Frente
 if (currentRoom === "frente") {
