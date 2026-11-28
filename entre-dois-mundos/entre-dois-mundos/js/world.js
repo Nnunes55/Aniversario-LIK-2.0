@@ -49,6 +49,14 @@ gatoLaranjaSprite.src =
 gatoLaranjaSprite.onerror = () => {
   console.error("Erro ao carregar o gato laranja!");
 };
+const etSprite = new Image();
+
+etSprite.src =
+  "assets/characters/sprintes/Et.png";
+
+etSprite.onerror = () => {
+  console.error("Erro ao carregar o ET!");
+};
 // ======================================
 // GATO Jujuba
 // ======================================
@@ -106,6 +114,41 @@ const giftVideo =
 
 const giftVideoOverlay =
   document.getElementById("gift-video-overlay");
+
+  // ======================================
+// MISSÃO DA NAVE ESPACIAL
+// ======================================
+
+const naveFragmentos = new Set();
+const totalFragmentosNave = 4;
+
+let etAtivo = false;
+let etJaApareceu = false;
+let etTempo = 0;
+
+let mensagemFragmentoOpen = false;
+
+const et = {
+  x: 490,
+  y: 100,
+  size: 65,
+  speed: 240,
+  frame: 0,
+  frameCount: 1,
+  frameTimer: 0,
+  frameInterval: 90
+};
+
+const fragmentoNave1 = {
+  id: 1,
+  x: 0,
+  y: 0,
+  size: 30,
+  visible: false,
+  interactionDistance: 65
+};
+
+let nearFragmentoNave = false;
 
 // ======================================
 // SOM DO MIADO DA JUJUBA
@@ -3504,6 +3547,423 @@ function drawKitchenFurniture() {
 
   ctx.restore();
 }
+
+function updateFragmentoNaveProximity() {
+
+  nearFragmentoNave = false;
+
+  if (currentRoom !== "cozinha") return;
+  if (!fragmentoNave1.visible) return;
+
+  const playerX =
+    player.x + player.width / 2;
+
+  const playerY =
+    player.y + player.height - 10;
+
+  const distance = Math.hypot(
+    playerX - fragmentoNave1.x,
+    playerY - fragmentoNave1.y
+  );
+
+  nearFragmentoNave =
+    distance < fragmentoNave1.interactionDistance;
+}
+
+
+function drawFragmentoNavePrompt() {
+
+  if (!nearFragmentoNave) return;
+  if (!fragmentoNave1.visible) return;
+  if (mensagemFragmentoOpen) return;
+
+  ctx.save();
+
+  const text = "APERTE ESPAÇO PARA COLETAR";
+
+  ctx.font = "bold 10px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const width =
+    ctx.measureText(text).width + 20;
+
+  const x = fragmentoNave1.x + 12;
+  const y = fragmentoNave1.y + 20;
+
+  ctx.fillStyle = "#302638";
+  ctx.fillRect(x - width / 2, y, width, 22);
+
+  ctx.fillStyle = "#FFF2DF";
+  ctx.fillText(text, x, y + 11);
+
+  ctx.restore();
+}
+
+
+function coletarFragmentoNave() {
+
+  if (!nearFragmentoNave) return;
+  if (!fragmentoNave1.visible) return;
+
+  naveFragmentos.add(fragmentoNave1.id);
+
+  fragmentoNave1.visible = false;
+  nearFragmentoNave = false;
+
+  mensagemFragmentoOpen = true;
+
+  keys.clear();
+}
+
+function updateET(deltaTime) {
+
+  if (currentRoom !== "cozinha") {
+
+  if (
+    etAtivo &&
+    !fragmentoNave1.visible &&
+    !naveFragmentos.has(1)
+  ) {
+    fragmentoNave1.x = 400;
+    fragmentoNave1.y = 155;
+    fragmentoNave1.visible = true;
+  }
+
+  etAtivo = false;
+
+  return;
+}
+
+  // Aparece somente depois do primeiro vídeo
+  if (
+    firstGiftCompleted &&
+    !etJaApareceu &&
+    etSprite.complete &&
+    etSprite.naturalWidth > 0
+  ) {
+    etAtivo = true;
+    etJaApareceu = true;
+
+    et.x = 490;
+    et.y = 100;
+    etTempo = 0;
+    et.frame = 0;
+    et.frameTimer = 0;
+  }
+
+  if (!etAtivo) return;
+
+  etTempo += deltaTime;
+
+  // Fica parado por 800ms antes de fugir
+  if (etTempo < 800) return;
+
+  // Corre para a esquerda
+  et.x -= et.speed * (deltaTime / 1000);
+
+  // Desce em direção à porta da lavanderia
+  const progress = Math.max(
+    0,
+    Math.min(1, (490 - et.x) / 440)
+  );
+
+  et.y = 100 + progress * 76;
+
+  // Animação
+  et.frameTimer += deltaTime;
+
+  while (et.frameTimer >= et.frameInterval) {
+    et.frameTimer -= et.frameInterval;
+
+    et.frame =
+      (et.frame + 1) % et.frameCount;
+  }
+
+  // Deixa cair o fragmento durante a fuga
+  if (
+    et.x <= 365 &&
+    !fragmentoNave1.visible &&
+    !naveFragmentos.has(1)
+  ) {
+    fragmentoNave1.x = et.x + 35;
+    fragmentoNave1.y = et.y + 45;
+
+    fragmentoNave1.visible = true;
+  }
+
+  // Desaparece pela lavanderia
+  if (et.x < -et.size) {
+    etAtivo = false;
+  }
+}
+function drawET() {
+
+  if (currentRoom !== "cozinha") return;
+  if (!etAtivo) return;
+
+  if (
+    !etSprite.complete ||
+    !etSprite.naturalWidth
+  ) return;
+
+  const frameWidth =
+    etSprite.naturalWidth / et.frameCount;
+
+  const frameHeight =
+    etSprite.naturalHeight;
+
+  const width =
+    et.size * (frameWidth / frameHeight);
+
+  const running = etTempo >= 800;
+
+  const bounce = running
+    ? Math.abs(Math.sin(etTempo / 65)) * 5
+    : 0;
+
+  ctx.save();
+
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.drawImage(
+    etSprite,
+
+    et.frame * frameWidth,
+    0,
+    frameWidth,
+    frameHeight,
+
+    Math.round(et.x),
+    Math.round(et.y - bounce),
+    width,
+    et.size
+  );
+
+  ctx.restore();
+
+  drawCharacterName(
+    "???",
+    et.x + width / 2,
+    et.y - 15
+  );
+}
+function drawFragmentoNave1() {
+
+  if (currentRoom !== "cozinha") return;
+  if (!fragmentoNave1.visible) return;
+
+  const x = fragmentoNave1.x;
+  const y = fragmentoNave1.y;
+
+  const floating =
+    Math.sin(performance.now() / 250) * 3;
+
+  ctx.save();
+
+  ctx.translate(x, y + floating);
+
+  // Brilho dourado
+  const glow =
+    0.18 + Math.sin(performance.now() / 300) * 0.08;
+
+  ctx.fillStyle = `rgba(255, 220, 100, ${glow})`;
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 25, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Um quarto da nave espacial
+  ctx.fillStyle = "#A8BFCD";
+
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -18);
+  ctx.quadraticCurveTo(24, -18, 28, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "#526778";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Base metálica
+  ctx.fillStyle = "#607E8D";
+  ctx.fillRect(0, -6, 25, 6);
+
+  // Luzes da nave
+  ctx.fillStyle = "#8DF3D1";
+  ctx.fillRect(6, -5, 5, 3);
+  ctx.fillRect(17, -5, 5, 3);
+
+  // Estrelas brilhantes
+  ctx.fillStyle = "#FFF0A8";
+
+  ctx.fillRect(31, -22, 2, 10);
+  ctx.fillRect(27, -18, 10, 2);
+
+  ctx.fillRect(-10, 4, 2, 8);
+  ctx.fillRect(-13, 7, 8, 2);
+
+  ctx.restore();
+
+  drawCharacterName(
+    "Fragmento da nave",
+    x + 12,
+    y - 32
+  );
+}
+function drawMensagemFragmento() {
+
+  if (!mensagemFragmentoOpen) return;
+
+  ctx.save();
+
+  const W = canvas.width;
+  const H = canvas.height;
+
+  ctx.fillStyle = "rgba(15, 10, 25, 0.85)";
+  ctx.fillRect(0, 0, W, H);
+
+  const boxWidth = 420;
+  const boxHeight = 270;
+
+  const x = (W - boxWidth) / 2;
+  const y = (H - boxHeight) / 2;
+
+  // Moldura
+  ctx.fillStyle = "#E9C477";
+  ctx.fillRect(x, y, boxWidth, boxHeight);
+
+  ctx.fillStyle = "#9475B5";
+  ctx.fillRect(
+    x + 3, y + 3,
+    boxWidth - 6, boxHeight - 6
+  );
+
+  ctx.fillStyle = "#241B36";
+  ctx.fillRect(
+    x + 6, y + 6,
+    boxWidth - 12, boxHeight - 12
+  );
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  // Título
+  ctx.fillStyle = "#F6D78C";
+  ctx.font = "bold 17px monospace";
+
+  ctx.fillText(
+    "ITEM ENCONTRADO!",
+    W / 2,
+    y + 28
+  );
+
+  // Fragmento
+  ctx.save();
+
+  ctx.translate(W / 2 - 22, y + 100);
+
+  ctx.fillStyle = "#A8BFCD";
+
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -30);
+  ctx.quadraticCurveTo(40, -30, 45, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "#526778";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = "#607E8D";
+  ctx.fillRect(0, -10, 42, 10);
+
+  ctx.fillStyle = "#8DF3D1";
+  ctx.fillRect(10, -8, 7, 5);
+  ctx.fillRect(28, -8, 7, 5);
+
+  ctx.restore();
+
+  // Nome do item
+  ctx.fillStyle = "#FFF2DF";
+  ctx.font = "bold 15px monospace";
+
+  ctx.fillText(
+    "Fragmento da nave espacial",
+    W / 2,
+    y + 128
+  );
+
+  ctx.fillStyle = "#D5B9E7";
+  ctx.font = "11px monospace";
+
+  ctx.fillText(
+    "Será que aquele ET deixou isso cair?",
+    W / 2,
+    y + 151
+  );
+
+  // Quatro espaços dos fragmentos
+  for (let i = 0; i < 4; i++) {
+
+    const slotX = W / 2 - 76 + i * 40;
+    const slotY = y + 170;
+
+    ctx.fillStyle = "#9475B5";
+    ctx.fillRect(slotX, slotY, 32, 32);
+
+    ctx.fillStyle = naveFragmentos.has(i + 1)
+      ? "#607E8D"
+      : "#392E49";
+
+    ctx.fillRect(
+      slotX + 2,
+      slotY + 2,
+      28,
+      28
+    );
+
+    ctx.fillStyle = naveFragmentos.has(i + 1)
+      ? "#8DF3D1"
+      : "#9475B5";
+
+    ctx.font = "bold 13px monospace";
+
+    ctx.fillText(
+      naveFragmentos.has(i + 1) ? "✓" : "?",
+      slotX + 16,
+      slotY + 16
+    );
+  }
+
+  // Contador
+  ctx.fillStyle = "#F6D78C";
+  ctx.font = "bold 16px monospace";
+
+  ctx.fillText(
+    `${naveFragmentos.size} / ${totalFragmentosNave}`,
+    W / 2,
+    y + 219
+  );
+
+  // Mensagem piscando
+  if (Math.floor(performance.now() / 500) % 2 === 0) {
+
+    ctx.fillStyle = "#FFF2DF";
+    ctx.font = "bold 11px monospace";
+
+    ctx.fillText(
+      "APERTE ESPAÇO PARA CONTINUAR",
+      W / 2,
+      y + 247
+    );
+  }
+
+  ctx.restore();
+}
 // ======================================
 // LOOP PRINCIPAL
 // ======================================
@@ -3513,19 +3973,24 @@ function gameLoop(timestamp = 0) {
   if (!gameStarted) return;
 
   const deltaTime = lastFrameTime
-    ? Math.min(timestamp - lastFrameTime, 50)
-    : 16.67;
+  ? Math.max(0, Math.min(timestamp - lastFrameTime, 50))
+  : 16.67;
 
   lastFrameTime = timestamp;
 
   // Atualiza o jogador
-if (!giftMessageOpen && !giftVideoPlaying) {
+if (
+  !giftMessageOpen &&
+  !giftVideoPlaying &&
+  !mensagemFragmentoOpen
+) {
   updatePlayer(deltaTime);
 }
 updateJujubaProximity();
 updateBranquinhaProximity();
 updateGatoLaranja(deltaTime);
-
+updateET(deltaTime);
+updateFragmentoNaveProximity();
   // Desenha o cômodo atual
  
 drawRoom();
@@ -3537,7 +4002,12 @@ if (currentRoom === "sala") {
 
 // Móveis da cozinha
 if (currentRoom === "cozinha") {
+
   drawKitchenFurniture();
+
+  drawFragmentoNave1();
+
+  drawET();
 }
 // Quintal da Frente
 if (currentRoom === "frente") {
@@ -3615,7 +4085,13 @@ drawBranquinhaPrompt();
 drawBranquinhaDialogue();
 
 // Próximo frame
+// Próximo frame
+drawFragmentoNavePrompt();
+
 drawFirstGiftMessage();
+
+drawMensagemFragmento();
+
 animationId = requestAnimationFrame(gameLoop);
 }
 
@@ -3969,9 +4445,31 @@ function startWorld() {
 gatoLaranjaJaApareceu = false;
 gatoLaranjaEventoLiberado = false;
 gatoLaranjaSalaAnterior = null;
+naveFragmentos.clear();
+
+etAtivo = false;
+etJaApareceu = false;
+etTempo = 0;
+
+fragmentoNave1.visible = false;
+nearFragmentoNave = false;
+
+mensagemFragmentoOpen = false;
 
 firstGiftCompleted = false;
 firstGiftUnlocked = false;
+
+giftMessageOpen = false;
+giftVideoPlaying = false;
+
+branquinhaDialogueOpen = false;
+nearBranquinha = false;
+
+jujubaDialogueOpen = false;
+nearJujuba = false;
+
+joseDialogueOpen = false;
+nearJose = false;
 
   player.x = 150;
   player.y = 290;
@@ -3997,9 +4495,10 @@ firstGiftUnlocked = false;
     requestAnimationFrame(gameLoop);
 }
 
-// ======================================
-// CONTROLES
-// ======================================
+
+ // ======================================
+ // CONTROLES
+ // ======================================
 
 const movementKeys = new Set([
   "ArrowUp",
@@ -4012,100 +4511,128 @@ const movementKeys = new Set([
   "d"
 ]);
 
-document.addEventListener(
-  "keydown",
-  event => {
-    const key = event.key.startsWith("Arrow")
-      ? event.key
-      : event.key.toLowerCase();
+document.addEventListener("keydown", event => {
 
-// Conversar com Jujuba usando Espaço
-if (
-  event.code === "Space" &&
-  gameStarted &&
-  currentRoom === "quartoLik" &&
-  document.getElementById("world-screen")
-    ?.classList.contains("active")
-) {
-  event.preventDefault();
+  const key = event.key.startsWith("Arrow")
+    ? event.key
+    : event.key.toLowerCase();
 
-  if (event.repeat) return;
-
-  if (nearJujuba || jujubaDialogueOpen) {
-    jujubaDialogueOpen = !jujubaDialogueOpen;
-
-    if (jujubaDialogueOpen) {
-      playJujubaMeow();
-    } else {
-      stopJujubaMeow();
-    }
-  }
-
-  return;
-}
-// Bloqueia comandos durante o vídeo
-if (giftVideoPlaying) {
-  event.preventDefault();
-  return;
-}
-
-// Interação com a tela de recompensa
-if (giftMessageOpen) {
-
-  event.preventDefault();
-
+  // Verifica se o jogo está ativo
   if (
-    event.code === "Space" &&
-    !event.repeat
+    !gameStarted ||
+    !document.getElementById("world-screen")
+      ?.classList.contains("active")
   ) {
-    playFirstGiftVideo();
-  }
-
-  return;
-}
-
-if (
-  event.code === "Space" &&
-  currentRoom === "quartoMae"
-) {
-  event.preventDefault();
-
-  if (event.repeat) return;
-
-  if (branquinhaDialogueOpen) {
-
-  branquinhaDialogueOpen = false;
-
-  // Desbloqueia o primeiro presente
-  if (!firstGiftUnlocked) {
-
-    firstGiftUnlocked = true;
-    giftMessageOpen = true;
-
-    keys.clear();
-  }
-
-  return;
-}
-
-  if (nearBranquinha) {
-    branquinhaDialogueOpen = true;
     return;
   }
-}
-          // Conversar com José usando Espaço
-    if (
-      event.code === "Space" &&
-      gameStarted &&
-      currentRoom === "frente" &&
-      document.getElementById("world-screen")
-        ?.classList.contains("active")
-    ) {
-      event.preventDefault();
 
-      // Impede abrir e fechar várias vezes
-      // enquanto a tecla estiver pressionada
-      if (event.repeat) return;
+  // ======================================
+  // BLOQUEIA COMANDOS DURANTE O VÍDEO
+  // ======================================
+
+  if (giftVideoPlaying) {
+    event.preventDefault();
+    return;
+  }
+
+  // ======================================
+  // PRIMEIRO PRESENTE
+  // ======================================
+
+  if (giftMessageOpen) {
+
+    event.preventDefault();
+
+    if (event.code === "Space" && !event.repeat) {
+      playFirstGiftVideo();
+    }
+
+    return;
+  }
+
+  // ======================================
+  // RECOMPENSA DO FRAGMENTO DA NAVE
+  // ======================================
+
+  if (mensagemFragmentoOpen) {
+
+    event.preventDefault();
+
+    if (event.code === "Space" && !event.repeat) {
+
+      mensagemFragmentoOpen = false;
+
+      keys.clear();
+    }
+
+    return;
+  }
+
+  // ======================================
+  // INTERAÇÕES COM ESPAÇO
+  // ======================================
+
+  if (event.code === "Space") {
+
+    event.preventDefault();
+
+    if (event.repeat) return;
+
+    // Coletar fragmento da nave
+    if (
+      currentRoom === "cozinha" &&
+      nearFragmentoNave &&
+      fragmentoNave1.visible
+    ) {
+      coletarFragmentoNave();
+      return;
+    }
+
+    // Conversar com Jujuba
+    if (currentRoom === "quartoLik") {
+
+      if (nearJujuba || jujubaDialogueOpen) {
+
+        jujubaDialogueOpen = !jujubaDialogueOpen;
+
+        if (jujubaDialogueOpen) {
+          playJujubaMeow();
+        } else {
+          stopJujubaMeow();
+        }
+      }
+
+      return;
+    }
+
+    // Conversar com Branquinha
+    if (currentRoom === "quartoMae") {
+
+      if (branquinhaDialogueOpen) {
+
+        branquinhaDialogueOpen = false;
+
+        // Desbloqueia o primeiro presente
+        if (!firstGiftUnlocked) {
+
+          firstGiftUnlocked = true;
+          giftMessageOpen = true;
+
+          keys.clear();
+        }
+
+        return;
+      }
+
+      if (nearBranquinha) {
+        branquinhaDialogueOpen = true;
+      }
+
+      return;
+    }
+
+    // Conversar com José
+    if (currentRoom === "frente") {
 
       if (nearJose || joseDialogueOpen) {
         toggleJoseDialogue();
@@ -4114,38 +4641,34 @@ if (
       return;
     }
 
-    if (!movementKeys.has(key)) return;
-
-    if (
-      !gameStarted ||
-      !document
-        .getElementById("world-screen")
-        ?.classList.contains("active")
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-
-    keys.add(key);
+    return;
   }
-);
 
-document.addEventListener(
-  "keyup",
-  event => {
-    const key = event.key.startsWith("Arrow")
-      ? event.key
-      : event.key.toLowerCase();
+  // ======================================
+  // MOVIMENTAÇÃO DO PERSONAGEM
+  // ======================================
 
-    keys.delete(key);
-  }
-);
+  if (!movementKeys.has(key)) return;
 
-window.addEventListener(
-  "blur",
-  () => keys.clear()
-);
+  event.preventDefault();
+
+  keys.add(key);
+});
+
+// Solta a tecla de movimentação
+document.addEventListener("keyup", event => {
+
+  const key = event.key.startsWith("Arrow")
+    ? event.key
+    : event.key.toLowerCase();
+
+  keys.delete(key);
+});
+
+// Limpa as teclas ao sair da janela
+window.addEventListener("blur", () => {
+  keys.clear();
+});
 
 // Permite iniciar pelo game.js
 window.startWorld = startWorld;
