@@ -41,6 +41,14 @@ branquinhaSprite.onerror = () => {
   console.error("Erro ao carregar a Branquinha!");
 };
 
+const gatoLaranjaSprite = new Image();
+
+gatoLaranjaSprite.src =
+  "assets/characters/sprintes/Gato laranja.png";
+
+gatoLaranjaSprite.onerror = () => {
+  console.error("Erro ao carregar o gato laranja!");
+};
 // ======================================
 // GATO Jujuba
 // ======================================
@@ -71,6 +79,22 @@ let jujubaDialogueOpen = false;
 
 let firstGiftUnlocked = false;
 let firstGiftCompleted = false;
+// Evento especial do gato laranja
+let gatoLaranjaAtivo = false;
+let gatoLaranjaJaApareceu = false;
+let gatoLaranjaEventoLiberado = false;
+let gatoLaranjaSalaAnterior = null;
+
+const gatoLaranja = {
+  x: -65,
+  y: 102,
+  size: 65,
+  speed: 280,
+  frame: 0,
+  frameCount: 4,
+  frameTimer: 0,
+  frameInterval: 80
+};
 let giftMessageOpen = false;
 let giftVideoPlaying = false;
 
@@ -397,7 +421,7 @@ function drawJoseDialogue() {
   if (currentRoom !== "frente") return;
 
   const message =
-    "Olá, humana que me alimenta! Acho que o Nathan está aprontando. Veja se ele está no quarto.";
+    "Olá, humana que me alimenta! Acho que o Nathan está aprontando. Veja se ele está no seu quarto.";
 
   const boxWidth = 280;
   const padding = 14;
@@ -1031,11 +1055,11 @@ const DOORS = {
       spawn: { x: 567, y: 196 }
     },
     {
-      side: "bottom",
-      at: 305,
-      to: "banheiro1",
-      spawn: { x: 300, y: 60 }
-    }
+  side: "bottom",
+  at: 75,
+  to: "banheiro1",
+  spawn: { x: 300, y: 60 }
+}
   ],
 
   quartoLik: [
@@ -1106,7 +1130,7 @@ const DOORS = {
       side: "top",
       at: 300,
       to: "sala",
-      spawn: { x: 305, y: 295 }
+      spawn: { x: 75, y: 320 }
     }
   ],
 
@@ -1277,6 +1301,29 @@ const likeilyRoomObstacles = [
 ];
 
 // ======================================
+// OBSTÁCULOS DA SALA
+// ======================================
+
+const livingRoomObstacles = [
+  // Cadeira
+  { x: 90, y: 86, width: 46, height: 65 },
+
+  // Mesa de costura
+  { x: 40, y: 164, width: 155, height: 76 },
+
+  // Mesa pequena
+  { x: 50, y: 247, width: 48, height: 54 },
+
+  // Cadeira de balanço
+  { x: 276, y: 35, width: 65, height: 70 },
+
+  // Sofá
+  { x: 350, y: 207, width: 195, height: 68 },
+
+  // Televisão
+  { x: 390, y: 303, width: 140, height: 44 }
+];
+// ======================================
 // OBSTÁCULOS DO QUARTO DA MÃE
 // ======================================
 
@@ -1337,6 +1384,23 @@ function canMoveTo(x, y) {
       return false;
     }
   }
+
+  // Colisão com os móveis da sala
+if (currentRoom === "sala") {
+
+  const feetHitbox = {
+    x: x + player.width / 2 - 12,
+    y: y + player.height - 18,
+    width: 24,
+    height: 18
+  };
+
+  for (const obstacle of livingRoomObstacles) {
+    if (overlaps(feetHitbox, obstacle)) {
+      return false;
+    }
+  }
+}
 
 // Colisão com os móveis dos quartos
 if (
@@ -2176,9 +2240,9 @@ function updateBranquinhaProximity() {
   nearBranquinha =
     distance < branquinha.interactionDistance;
 
-  if (!nearBranquinha) {
-    branquinhaDialogueOpen = false;
-  }
+  if (!nearBranquinha && !firstGiftCompleted) {
+  branquinhaDialogueOpen = false;
+}
 }
 
 function drawBranquinhaPrompt() {
@@ -2222,8 +2286,9 @@ function drawBranquinhaDialogue() {
 
   ctx.save();
 
-  const message =
-    "Nathan passou por aqui há pouco tempo, e ele deixou um presente pra você aqui. Veja isso, mamãe!";
+  const message = firstGiftCompleted
+  ? "Esse menino é maluko, né? Acho que ele foi em direção à cozinha pra esconder alguma coisa."
+  : "Nathan passou por aqui há pouco tempo, e ele deixou um presente pra você aqui. Veja isso, mamãe!";
 
   const width = 280;
   const padding = 12;
@@ -2552,10 +2617,17 @@ giftVideo.addEventListener("ended", () => {
 
   giftVideoPlaying = false;
   firstGiftCompleted = true;
+  giftMessageOpen = false;
 
   giftVideoOverlay.classList.remove("active");
 
   keys.clear();
+
+  // Abre automaticamente a nova conversa
+  if (currentRoom === "quartoMae") {
+    nearBranquinha = true;
+    branquinhaDialogueOpen = true;
+  }
 
   // Retoma a música de fundo
   const music =
@@ -2584,7 +2656,443 @@ giftVideo.addEventListener("error", () => {
 
   console.error("Erro no arquivo presente1.mp4");
 });
+function updateGatoLaranja(deltaTime) {
 
+  // Libera o evento após sair do quarto da mãe
+  if (
+  firstGiftCompleted &&
+  gatoLaranjaSalaAnterior === "quartoMae" &&
+  currentRoom === "sala"
+) {
+  gatoLaranjaEventoLiberado = true;
+}
+
+  gatoLaranjaSalaAnterior = currentRoom;
+
+  // Fora da sala
+if (currentRoom !== "sala") {
+  gatoLaranjaAtivo = false;
+  return;
+}
+
+  // Inicia o evento apenas uma vez
+  if (
+    gatoLaranjaEventoLiberado &&
+    !gatoLaranjaJaApareceu &&
+    gatoLaranjaSprite.complete &&
+    gatoLaranjaSprite.naturalWidth > 0
+  ) {
+    gatoLaranjaAtivo = true;
+    gatoLaranjaJaApareceu = true;
+
+    gatoLaranja.x = -gatoLaranja.size;
+    gatoLaranja.frame = 0;
+    gatoLaranja.frameTimer = 0;
+  }
+
+  if (!gatoLaranjaAtivo) return;
+
+  // Movimentação da esquerda para a direita
+  gatoLaranja.x +=
+    gatoLaranja.speed * (deltaTime / 1000);
+
+  // Animação dos quatro frames
+  gatoLaranja.frameTimer += deltaTime;
+
+  while (
+    gatoLaranja.frameTimer >=
+    gatoLaranja.frameInterval
+  ) {
+    gatoLaranja.frameTimer -=
+      gatoLaranja.frameInterval;
+
+    gatoLaranja.frame =
+      (gatoLaranja.frame + 1) %
+      gatoLaranja.frameCount;
+  }
+
+  // Desaparece ao sair da tela
+  if (gatoLaranja.x > canvas.width) {
+    gatoLaranjaAtivo = false;
+  }
+}
+
+
+function drawGatoLaranja() {
+
+  if (currentRoom !== "sala") return;
+  if (!gatoLaranjaAtivo) return;
+
+  if (
+    !gatoLaranjaSprite.complete ||
+    !gatoLaranjaSprite.naturalWidth
+  ) return;
+
+  const frameWidth =
+    gatoLaranjaSprite.naturalWidth / 4;
+
+  const frameHeight =
+    gatoLaranjaSprite.naturalHeight;
+
+  ctx.save();
+
+  ctx.imageSmoothingEnabled = false;
+
+  // Desvia dos móveis em direção à saída
+const progress = Math.max(
+  0,
+  Math.min(1, (gatoLaranja.x - 195) / 400)
+);
+
+const catY = gatoLaranja.y + progress * 74;
+
+  ctx.drawImage(
+    gatoLaranjaSprite,
+
+    gatoLaranja.frame * frameWidth,
+    0,
+    frameWidth,
+    frameHeight,
+
+    Math.round(gatoLaranja.x),
+    catY,
+    gatoLaranja.size,
+    gatoLaranja.size
+  );
+
+  ctx.restore();
+}
+// ======================================
+// MÓVEIS DA SALA
+// ======================================
+
+// CADEIRA DA MESA DE COSTURA
+function drawSewingChair() {
+  const x = 90;
+  const y = 86;
+  const w = 46;
+  const h = 65;
+
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 4, y + 5, w, h);
+
+  // Estrutura
+  ctx.fillStyle = "#79543E";
+  ctx.fillRect(x, y, w, h);
+
+  // Encosto
+  ctx.fillStyle = "#BA906B";
+  ctx.fillRect(x + 4, y + 4, w - 8, 22);
+
+  // Assento
+  ctx.fillStyle = "#D3B08B";
+  ctx.fillRect(x + 4, y + 30, w - 8, 29);
+
+  // Detalhes
+  ctx.fillStyle = "#9E7454";
+  ctx.fillRect(x + 7, y + 8, w - 14, 3);
+  ctx.fillRect(x + 7, y + 53, w - 14, 3);
+
+  // Pés
+  ctx.fillStyle = "#63432F";
+  ctx.fillRect(x + 3, y + 59, 7, 6);
+  ctx.fillRect(x + w - 10, y + 59, 7, 6);
+}
+
+
+// MESA DE COSTURA
+function drawSewingTable() {
+  const x = 40;
+  const y = 164;
+  const w = 155;
+  const h = 76;
+
+  // Sombra
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 5, y + 5, w, h);
+
+  // Estrutura de madeira
+  ctx.fillStyle = "#79543E";
+  ctx.fillRect(x, y, w, h);
+
+  // Tampo
+  ctx.fillStyle = "#BA906B";
+  ctx.fillRect(x + 4, y + 4, w - 8, h - 14);
+
+  // Detalhes da madeira
+  ctx.fillStyle = "#A77B58";
+
+  for (let i = 12; i < h - 12; i += 14) {
+    ctx.fillRect(x + 5, y + i, w - 10, 1);
+  }
+
+  // Base da máquina de costura
+  ctx.fillStyle = "#514A50";
+  ctx.fillRect(x + 17, y + 45, 70, 8);
+
+  // Corpo da máquina
+  ctx.fillStyle = "#D8D3C9";
+  ctx.fillRect(x + 25, y + 17, 54, 28);
+
+  // Abertura da máquina
+  ctx.fillStyle = "#BA906B";
+  ctx.fillRect(x + 39, y + 31, 25, 14);
+
+  // Parte superior
+  ctx.fillStyle = "#F5F0E6";
+  ctx.fillRect(x + 25, y + 17, 54, 8);
+
+  // Agulha
+  ctx.fillStyle = "#514A50";
+  ctx.fillRect(x + 32, y + 39, 2, 8);
+
+  // Volante lateral
+  ctx.fillStyle = "#817D81";
+  ctx.fillRect(x + 76, y + 23, 8, 13);
+
+  // Carretéis de linha
+  const threadColors = [
+    "#AB657E",
+    "#E8D19A",
+    "#819C9C"
+  ];
+
+  threadColors.forEach((color, i) => {
+    const tx = x + 104 + i * 12;
+
+    ctx.fillStyle = "#EAD9BF";
+    ctx.fillRect(tx, y + 17, 9, 20);
+
+    ctx.fillStyle = color;
+    ctx.fillRect(tx + 1, y + 20, 7, 14);
+  });
+
+  // Pedaço de tecido
+  ctx.fillStyle = "#D6A4B8";
+  ctx.fillRect(x + 105, y + 44, 32, 15);
+
+  ctx.fillStyle = "#E9C1D0";
+  ctx.fillRect(x + 108, y + 47, 26, 9);
+}
+
+
+// MESA PEQUENA
+function drawLivingRoomSmallTable() {
+  const x = 50;
+  const y = 247;
+  const w = 48;
+  const h = 54;
+
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 4, y + 5, w, h);
+
+  ctx.fillStyle = "#79543E";
+  ctx.fillRect(x, y, w, h);
+
+  ctx.fillStyle = "#BA906B";
+  ctx.fillRect(x + 4, y + 4, w - 8, h - 10);
+
+  // Toalhinha
+  ctx.fillStyle = "#E6D6BA";
+  ctx.fillRect(x + 11, y + 10, 26, 28);
+
+  ctx.fillStyle = "#D0BDA0";
+  ctx.fillRect(x + 14, y + 13, 20, 22);
+
+  // Vaso decorativo
+  ctx.fillStyle = "#986C80";
+  ctx.fillRect(x + 19, y + 20, 10, 13);
+
+  ctx.fillStyle = "#72916A";
+  ctx.fillRect(x + 22, y + 12, 4, 10);
+}
+
+
+// CADEIRA DE BALANÇO
+function drawRockingChair() {
+  const x = 276;
+  const y = 35;
+
+  ctx.save();
+
+  // Sombra
+  ctx.fillStyle = "#00000020";
+  ctx.beginPath();
+  ctx.ellipse(
+    x + 33, y + 55,
+    32, 12,
+    0, 0, Math.PI * 2
+  );
+  ctx.fill();
+
+  // Bases curvas da cadeira
+  ctx.strokeStyle = "#79543E";
+  ctx.lineWidth = 5;
+
+  ctx.beginPath();
+  ctx.moveTo(x, y + 34);
+  ctx.quadraticCurveTo(
+    x + 30, y + 88,
+    x + 65, y + 34
+  );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(x + 7, y + 30);
+  ctx.quadraticCurveTo(
+    x + 30, y + 70,
+    x + 58, y + 30
+  );
+  ctx.stroke();
+
+  // Encosto
+  ctx.fillStyle = "#79543E";
+  ctx.fillRect(x + 15, y, 35, 29);
+
+  ctx.fillStyle = "#C6A27C";
+  ctx.fillRect(x + 19, y + 3, 27, 23);
+
+  // Ripas de madeira
+  ctx.fillStyle = "#A77B58";
+
+  for (let i = 0; i < 3; i++) {
+    ctx.fillRect(
+      x + 23 + i * 8,
+      y + 4,
+      3,
+      21
+    );
+  }
+
+  // Assento
+  ctx.fillStyle = "#A87C55";
+  ctx.fillRect(x + 12, y + 28, 42, 25);
+
+  ctx.fillStyle = "#D2B38F";
+  ctx.fillRect(x + 17, y + 31, 32, 18);
+
+  // Braços
+  ctx.fillStyle = "#79543E";
+  ctx.fillRect(x + 9, y + 22, 7, 25);
+  ctx.fillRect(x + 50, y + 22, 7, 25);
+
+  ctx.restore();
+}
+
+
+// SOFÁ DA SALA
+function drawLivingRoomSofa() {
+  const x = 350;
+  const y = 207;
+  const w = 195;
+  const h = 68;
+
+  // Sombra
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 5, y + 6, w, h);
+
+  // Estrutura
+  ctx.fillStyle = "#61556A";
+  ctx.fillRect(x, y, w, h);
+
+  // Encosto
+  ctx.fillStyle = "#88778E";
+  ctx.fillRect(x + 10, y + 5, w - 20, 23);
+
+  // Três almofadas do assento
+  for (let i = 0; i < 3; i++) {
+    const cushionX = x + 15 + i * 56;
+
+    ctx.fillStyle = "#A28FA7";
+    ctx.fillRect(cushionX, y + 31, 53, 30);
+
+    ctx.fillStyle = "#B6A4BA";
+    ctx.fillRect(cushionX + 3, y + 34, 47, 4);
+
+    ctx.fillStyle = "#75657D";
+    ctx.fillRect(cushionX, y + 58, 53, 3);
+  }
+
+  // Braços do sofá
+  ctx.fillStyle = "#776580";
+  ctx.fillRect(x, y + 23, 14, 45);
+  ctx.fillRect(x + w - 14, y + 23, 14, 45);
+
+  // Almofadas decorativas
+  ctx.fillStyle = "#D6A4B8";
+  ctx.fillRect(x + 20, y + 12, 25, 22);
+
+  ctx.fillStyle = "#E3B9CB";
+  ctx.fillRect(x + 23, y + 15, 19, 16);
+
+  ctx.fillStyle = "#D8BD91";
+  ctx.fillRect(x + 150, y + 12, 25, 22);
+
+  ctx.fillStyle = "#EAD2AB";
+  ctx.fillRect(x + 153, y + 15, 19, 16);
+}
+
+
+// TELEVISÃO E RACK
+function drawLivingRoomTV() {
+  const x = 390;
+  const y = 303;
+  const w = 140;
+  const h = 44;
+
+  // Sombra
+  ctx.fillStyle = "#00000025";
+  ctx.fillRect(x + 4, y + 4, w, h);
+
+  // Rack de madeira
+  ctx.fillStyle = "#79543E";
+  ctx.fillRect(x, y, w, h);
+
+  ctx.fillStyle = "#B88B63";
+  ctx.fillRect(x + 4, y + 4, w - 8, h - 10);
+
+  // Moldura da televisão
+  ctx.fillStyle = "#292832";
+  ctx.fillRect(x + 24, y + 1, 92, 31);
+
+  // Tela
+  ctx.fillStyle = "#53616D";
+  ctx.fillRect(x + 28, y + 5, 84, 23);
+
+  // Reflexo da tela
+  ctx.fillStyle = "#74838F";
+  ctx.fillRect(x + 33, y + 8, 3, 15);
+  ctx.fillRect(x + 39, y + 8, 2, 10);
+
+  // Suporte da televisão
+  ctx.fillStyle = "#292832";
+  ctx.fillRect(x + 65, y + 32, 10, 5);
+  ctx.fillRect(x + 59, y + 37, 22, 3);
+
+  // Controle remoto
+  ctx.fillStyle = "#382E38";
+  ctx.fillRect(x + 124, y + 18, 6, 14);
+
+  ctx.fillStyle = "#BC6573";
+  ctx.fillRect(x + 125, y + 20, 3, 3);
+}
+
+
+// DESENHAR TODOS OS MÓVEIS DA SALA
+function drawLivingRoomFurniture() {
+  ctx.save();
+
+  ctx.imageSmoothingEnabled = false;
+
+  drawSewingChair();
+  drawSewingTable();
+  drawLivingRoomSmallTable();
+  drawRockingChair();
+  drawLivingRoomSofa();
+  drawLivingRoomTV();
+
+  ctx.restore();
+}
 // ======================================
 // LOOP PRINCIPAL
 // ======================================
@@ -2605,12 +3113,16 @@ if (!giftMessageOpen && !giftVideoPlaying) {
 }
 updateJujubaProximity();
 updateBranquinhaProximity();
+updateGatoLaranja(deltaTime);
 
   // Desenha o cômodo atual
  
 drawRoom();
 
-// Quintal da Frente
+// Móveis da sala
+if (currentRoom === "sala") {
+  drawLivingRoomFurniture();
+}
 // Quintal da Frente
 if (currentRoom === "frente") {
   updateJoseProximity();
@@ -2653,6 +3165,9 @@ if (currentRoom === "quartoMae") {
   drawMotherBedroomFurniture();
   drawBranquinha();
 }
+
+// Gato laranja correndo
+drawGatoLaranja();
 
 // Personagem controlado
 drawPlayer();
@@ -3034,6 +3549,13 @@ function startWorld() {
 
   // Começa no quintal da frente
   currentRoom = "frente";
+  gatoLaranjaAtivo = false;
+gatoLaranjaJaApareceu = false;
+gatoLaranjaEventoLiberado = false;
+gatoLaranjaSalaAnterior = null;
+
+firstGiftCompleted = false;
+firstGiftUnlocked = false;
 
   player.x = 150;
   player.y = 290;
