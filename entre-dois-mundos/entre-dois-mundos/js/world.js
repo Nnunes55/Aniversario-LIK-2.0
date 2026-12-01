@@ -18,6 +18,8 @@ sapoSprite.onerror = () => {
   console.error("Erro ao carregar Sapo:", sapoSprite.src);
 };
 
+const MODO_TESTE = true;
+
 const jujubaSprite = new Image();
 
 jujubaSprite.src =
@@ -57,6 +59,34 @@ etSprite.src =
 etSprite.onerror = () => {
   console.error("Erro ao carregar o ET!");
 };
+
+const nathanChapeuEtSprite = new Image();
+
+nathanChapeuEtSprite.src =
+  "assets/characters/sprintes/NathanChapeuEt.png";
+
+nathanChapeuEtSprite.onerror = () => {
+  console.error("Erro ao carregar NathanChapeuEt.png");
+};
+
+// ======================================
+// NATHAN COM CHAPÉU DE ET
+// ======================================
+
+const nathanChapeuEt = {
+  x: 135,
+  y: 150,
+  size: 110,
+  interactionDistance: 85
+};
+
+let nathanChapeuEtAtivo = false;
+let nathanTeleportando = false;
+let nathanTeleporteTempo = 0;
+
+let nearNathanChapeuEt = false;
+let nathanChapeuEtDialogueOpen = false;
+
 // ======================================
 // GATO Jujuba
 // ======================================
@@ -2707,11 +2737,13 @@ giftVideoOverlay.addEventListener(
   }
 );
 
-giftVideo.addEventListener("ended", () => {
+function finishFirstGiftVideo() {
 
   giftVideoPlaying = false;
   firstGiftCompleted = true;
   giftMessageOpen = false;
+
+  giftVideo.pause();
 
   giftVideoOverlay.classList.remove("active");
 
@@ -2730,8 +2762,12 @@ giftVideo.addEventListener("ended", () => {
   if (music && giftMusicWasPlaying) {
     music.play().catch(() => {});
   }
+}
 
-});
+giftVideo.addEventListener(
+  "ended",
+  finishFirstGiftVideo
+);
 
 giftVideo.addEventListener("error", () => {
   if (!giftVideoPlaying) return;
@@ -3964,6 +4000,350 @@ function drawMensagemFragmento() {
 
   ctx.restore();
 }
+
+function updateNathanChapeuEt(deltaTime) {
+
+  if (currentRoom !== "cozinha") {
+    nearNathanChapeuEt = false;
+    nathanChapeuEtDialogueOpen = false;
+    return;
+  }
+
+  // Aparece depois que o fragmento for coletado
+  // e a mensagem de recompensa for fechada
+  if (
+    naveFragmentos.has(1) &&
+    !mensagemFragmentoOpen &&
+    !nathanChapeuEtAtivo &&
+    nathanChapeuEtSprite.complete &&
+    nathanChapeuEtSprite.naturalWidth > 0
+  ) {
+    nathanChapeuEtAtivo = true;
+    nathanTeleportando = true;
+    nathanTeleporteTempo = 0;
+  }
+
+  if (!nathanChapeuEtAtivo) return;
+
+  // Duração do teletransporte
+  if (nathanTeleportando) {
+
+    nathanTeleporteTempo += deltaTime;
+
+    if (nathanTeleporteTempo >= 2200) {
+      nathanTeleportando = false;
+    }
+  }
+
+  // Verifica a distância da Likeily
+  const playerX = player.x + player.width / 2;
+  const playerY = player.y + player.height - 10;
+
+  const distance = Math.hypot(
+    playerX - nathanChapeuEt.x,
+    playerY - nathanChapeuEt.y
+  );
+
+  nearNathanChapeuEt =
+    !nathanTeleportando &&
+    distance < nathanChapeuEt.interactionDistance;
+
+  if (!nearNathanChapeuEt) {
+    nathanChapeuEtDialogueOpen = false;
+  }
+}
+
+function drawNathanChapeuEt() {
+
+  if (currentRoom !== "cozinha") return;
+  if (!nathanChapeuEtAtivo) return;
+
+  if (
+    !nathanChapeuEtSprite.complete ||
+    !nathanChapeuEtSprite.naturalWidth
+  ) return;
+
+  const height = nathanChapeuEt.size;
+
+  const width = height * (
+  nathanChapeuEtSprite.naturalWidth /
+  nathanChapeuEtSprite.naturalHeight
+) * 1.25;
+
+  ctx.save();
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+
+  // Nathan surge gradualmente no meio da luz
+  if (nathanTeleportando) {
+
+    ctx.globalAlpha = Math.max(
+      0,
+      Math.min(
+        1,
+        (nathanTeleporteTempo - 600) / 500
+      )
+    );
+  }
+
+  ctx.drawImage(
+    nathanChapeuEtSprite,
+    nathanChapeuEt.x - width / 2,
+    nathanChapeuEt.y - height,
+    width,
+    height
+  );
+
+  ctx.restore();
+
+  if (!nathanTeleportando) {
+
+    drawCharacterName(
+      "Nathan",
+      nathanChapeuEt.x,
+      nathanChapeuEt.y - height + 1
+    );
+  }
+}
+
+function drawNathanTeleportEffect() {
+
+  if (currentRoom !== "cozinha") return;
+  if (!nathanTeleportando) return;
+
+  const x = nathanChapeuEt.x;
+  const y = nathanChapeuEt.y - 40;
+
+  const time = nathanTeleporteTempo;
+  const progress = time / 2200;
+
+  ctx.save();
+
+  // Intensidade da luz
+  const intensity = Math.max(
+    0,
+    Math.sin(progress * Math.PI)
+  );
+
+  // Aura branca e dourada
+  const glow = ctx.createRadialGradient(
+    x, y, 0,
+    x, y, 110
+  );
+
+  glow.addColorStop(
+    0,
+    `rgba(255, 255, 255, ${intensity})`
+  );
+
+  glow.addColorStop(
+    0.35,
+    `rgba(255, 240, 160, ${intensity * 0.9})`
+  );
+
+  glow.addColorStop(
+    1,
+    "rgba(255, 220, 100, 0)"
+  );
+
+  ctx.fillStyle = glow;
+
+  ctx.beginPath();
+  ctx.arc(x, y, 110, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Anel mágico no chão
+  ctx.strokeStyle =
+    `rgba(255, 230, 150, ${1 - progress})`;
+
+  ctx.lineWidth = 3;
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+    x,
+    nathanChapeuEt.y,
+    15 + progress * 65,
+    8 + progress * 25,
+    0,
+    0,
+    Math.PI * 2
+  );
+
+  ctx.stroke();
+
+  // Partículas mágicas
+  for (let i = 0; i < 40; i++) {
+
+    const angle =
+      i * 2.399 + time / 350;
+
+    const radius =
+      10 + progress * 90 + (i % 5) * 5;
+
+    const px =
+      x + Math.cos(angle) * radius;
+
+    const py =
+      y + Math.sin(angle) * radius;
+
+    const size = 2 + (i % 4);
+
+    ctx.globalAlpha = 1 - progress;
+
+    ctx.fillStyle = i % 2 === 0
+      ? "#FFFFFF"
+      : "#FFD76B";
+
+    ctx.fillRect(px, py, size, size);
+  }
+
+  ctx.restore();
+
+  // Flash branco na tela inteira
+  const flash = Math.max(
+    0,
+    1 - Math.abs(time - 700) / 250
+  );
+
+  if (flash > 0) {
+
+    ctx.save();
+
+    ctx.fillStyle =
+      `rgba(255, 255, 255, ${flash * 0.85})`;
+
+    ctx.fillRect(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    ctx.restore();
+  }
+}
+
+function drawNathanChapeuEtPrompt() {
+
+  if (currentRoom !== "cozinha") return;
+  if (!nathanChapeuEtAtivo) return;
+  if (!nearNathanChapeuEt) return;
+  if (nathanTeleportando) return;
+  if (nathanChapeuEtDialogueOpen) return;
+
+  ctx.save();
+
+  const text = "APERTE ESPAÇO PARA FALAR";
+
+  ctx.font = "bold 10px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const width =
+    ctx.measureText(text).width + 20;
+
+  const x = nathanChapeuEt.x;
+  const y = nathanChapeuEt.y + 15;
+
+  ctx.fillStyle = "#302638";
+  ctx.fillRect(x - width / 2, y, width, 22);
+
+  ctx.fillStyle = "#FFF2DF";
+  ctx.fillText(text, x, y + 11);
+
+  ctx.restore();
+}
+
+
+function drawNathanChapeuEtDialogue() {
+
+  if (currentRoom !== "cozinha") return;
+  if (!nathanChapeuEtDialogueOpen) return;
+
+  ctx.save();
+
+  const message =
+    "VOCÊ VIU ISSO!! AS HISTÓRIAS ERAM REAIS, ELES REALMENTE ESTAVAM TIRANDO FOTOS DA GENTE! ACHO QUE TEM ALGUMA RELAÇÃO COM SEU ANIVERSÁRIO!!! Veja pra onde esse bicho foi";
+
+  const width = 280;
+  const padding = 12;
+  const lineHeight = 17;
+
+  ctx.font = "bold 11px monospace";
+
+  // Quebra automática da frase
+  const lines = wrapText(
+    message,
+    width - padding * 2
+  );
+
+  // Altura automática do balão
+  const height =
+    lines.length * lineHeight + padding * 2;
+
+  // Impede que o balão saia da tela
+  const x = Math.max(
+    8,
+    Math.min(
+      nathanChapeuEt.x - width / 2,
+      canvas.width - width - 8
+    )
+  );
+
+  const y = Math.max(
+    32,
+    nathanChapeuEt.y -
+    nathanChapeuEt.size - height - 20
+  );
+
+  // Sombra
+  ctx.fillStyle = "#302638";
+  ctx.fillRect(x + 4, y + 4, width, height);
+
+  // Moldura
+  ctx.fillStyle = "#806486";
+  ctx.fillRect(x, y, width, height);
+
+  // Interior do balão
+  ctx.fillStyle = "#FFF2DF";
+  ctx.fillRect(
+    x + 3,
+    y + 3,
+    width - 6,
+    height - 6
+  );
+
+  // Ponta do balão
+  ctx.fillRect(
+    nathanChapeuEt.x - 6,
+    y + height - 2,
+    12,
+    10
+  );
+
+  // Configuração do texto
+  ctx.fillStyle = "#392E40";
+  ctx.font = "bold 11px monospace";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+
+  // Desenha cada linha separadamente
+  lines.forEach((line, index) => {
+
+    ctx.fillText(
+      line,
+      x + padding,
+      y + padding + index * lineHeight
+    );
+
+  });
+
+  ctx.restore();
+}
+
+
 // ======================================
 // LOOP PRINCIPAL
 // ======================================
@@ -3991,6 +4371,7 @@ updateBranquinhaProximity();
 updateGatoLaranja(deltaTime);
 updateET(deltaTime);
 updateFragmentoNaveProximity();
+updateNathanChapeuEt(deltaTime);
   // Desenha o cômodo atual
  
 drawRoom();
@@ -4008,6 +4389,8 @@ if (currentRoom === "cozinha") {
   drawFragmentoNave1();
 
   drawET();
+
+  drawNathanChapeuEt();
 }
 // Quintal da Frente
 if (currentRoom === "frente") {
@@ -4085,8 +4468,12 @@ drawBranquinhaPrompt();
 drawBranquinhaDialogue();
 
 // Próximo frame
-// Próximo frame
 drawFragmentoNavePrompt();
+
+drawNathanChapeuEtPrompt();
+drawNathanChapeuEtDialogue();
+
+drawNathanTeleportEffect();
 
 drawFirstGiftMessage();
 
@@ -4451,6 +4838,13 @@ etAtivo = false;
 etJaApareceu = false;
 etTempo = 0;
 
+nathanChapeuEtAtivo = false;
+nathanTeleportando = false;
+nathanTeleporteTempo = 0;
+
+nearNathanChapeuEt = false;
+nathanChapeuEtDialogueOpen = false;
+
 fragmentoNave1.visible = false;
 nearFragmentoNave = false;
 
@@ -4530,10 +4924,21 @@ document.addEventListener("keydown", event => {
   // BLOQUEIA COMANDOS DURANTE O VÍDEO
   // ======================================
 
-  if (giftVideoPlaying) {
-    event.preventDefault();
-    return;
+if (giftVideoPlaying) {
+
+  event.preventDefault();
+
+  // Pular vídeo durante os testes
+  if (
+    MODO_TESTE &&
+    event.code === "KeyP" &&
+    !event.repeat
+  ) {
+    finishFirstGiftVideo();
   }
+
+  return;
+}
 
   // ======================================
   // PRIMEIRO PRESENTE
@@ -4577,6 +4982,22 @@ document.addEventListener("keydown", event => {
     event.preventDefault();
 
     if (event.repeat) return;
+
+    // Conversar com Nathan
+if (
+  currentRoom === "cozinha" &&
+  nathanChapeuEtAtivo &&
+  !nathanTeleportando &&
+  (nearNathanChapeuEt ||
+   nathanChapeuEtDialogueOpen)
+) {
+
+  nathanChapeuEtDialogueOpen =
+    !nathanChapeuEtDialogueOpen;
+
+  return;
+}
+
 
     // Coletar fragmento da nave
     if (
