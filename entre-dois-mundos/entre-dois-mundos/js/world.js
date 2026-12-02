@@ -102,6 +102,9 @@ const etLavanderia = {
 
 let nearEtLavanderia = false;
 let etLavanderiaDialogueOpen = false;
+let etLavanderiaTeleportando = false;
+let etLavanderiaTeleporteTempo = 0;
+let etLavanderiaDesapareceu = false;
 
 // ======================================
 // GATO Jujuba
@@ -4360,10 +4363,12 @@ function drawNathanChapeuEtDialogue() {
 }
 
 
+
 function drawEtLavanderia() {
 
   if (currentRoom !== "lavanderia") return;
   if (!conversouComNathan) return;
+  if (etLavanderiaDesapareceu) return;
 
   if (
     !etSprite.complete ||
@@ -4381,6 +4386,19 @@ function drawEtLavanderia() {
 
   ctx.imageSmoothingEnabled = false;
 
+  // ET desaparece gradualmente
+  if (etLavanderiaTeleportando) {
+
+    ctx.globalAlpha = 1 - Math.max(
+      0,
+      Math.min(
+        1,
+        (etLavanderiaTeleporteTempo - 600) / 500
+      )
+    );
+
+  }
+
   ctx.drawImage(
     etSprite,
     Math.round(etLavanderia.x - width / 2),
@@ -4391,21 +4409,27 @@ function drawEtLavanderia() {
 
   ctx.restore();
 
-  // Nome acima do personagem
-  drawCharacterName(
-    "ET Zaldo",
-    etLavanderia.x,
-    etLavanderia.y - height - 13
-  );
+  // Esconde o nome durante o teletransporte
+  if (!etLavanderiaTeleportando) {
+
+    drawCharacterName(
+      "ET",
+      etLavanderia.x,
+      etLavanderia.y - height - 13
+    );
+
+  }
 }
 
 
 function updateEtLavanderiaProximity() {
 
   if (
-    currentRoom !== "lavanderia" ||
-    !conversouComNathan
-  ) {
+  currentRoom !== "lavanderia" ||
+  !conversouComNathan ||
+  etLavanderiaTeleportando ||
+  etLavanderiaDesapareceu
+) {
     nearEtLavanderia = false;
     etLavanderiaDialogueOpen = false;
     return;
@@ -4570,6 +4594,146 @@ function drawEtLavanderiaDialogue() {
   ctx.restore();
 }
 
+function updateEtLavanderiaTeleport(deltaTime) {
+
+  if (!etLavanderiaTeleportando) return;
+
+  etLavanderiaTeleporteTempo += deltaTime;
+
+  // Finaliza após 2,2 segundos
+  if (etLavanderiaTeleporteTempo >= 2200) {
+
+    etLavanderiaTeleportando = false;
+    etLavanderiaDesapareceu = true;
+
+    nearEtLavanderia = false;
+    etLavanderiaDialogueOpen = false;
+
+  }
+}
+
+
+function drawEtLavanderiaTeleportEffect() {
+
+  if (currentRoom !== "lavanderia") return;
+  if (!etLavanderiaTeleportando) return;
+
+  const x = etLavanderia.x;
+  const y = etLavanderia.y - 40;
+
+  const time = etLavanderiaTeleporteTempo;
+  const progress = Math.min(1, time / 2200);
+
+  ctx.save();
+
+  // Intensidade da luz
+  const intensity = Math.max(
+    0,
+    Math.sin(progress * Math.PI)
+  );
+
+  // Aura branca e dourada
+  const glow = ctx.createRadialGradient(
+    x, y, 0,
+    x, y, 110
+  );
+
+  glow.addColorStop(
+    0,
+    `rgba(255, 255, 255, ${intensity})`
+  );
+
+  glow.addColorStop(
+    0.35,
+    `rgba(255, 240, 160, ${intensity * 0.9})`
+  );
+
+  glow.addColorStop(
+    1,
+    "rgba(255, 220, 100, 0)"
+  );
+
+  ctx.fillStyle = glow;
+
+  ctx.beginPath();
+  ctx.arc(x, y, 110, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Anel mágico no chão
+  ctx.strokeStyle =
+    `rgba(255, 230, 150, ${1 - progress})`;
+
+  ctx.lineWidth = 3;
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+    x,
+    etLavanderia.y,
+    15 + progress * 65,
+    8 + progress * 25,
+    0,
+    0,
+    Math.PI * 2
+  );
+
+  ctx.stroke();
+
+  // Partículas mágicas
+  for (let i = 0; i < 40; i++) {
+
+    const angle =
+      i * 2.399 + time / 350;
+
+    const radius =
+      10 + progress * 90 + (i % 5) * 5;
+
+    const px =
+      x + Math.cos(angle) * radius;
+
+    const py =
+      y + Math.sin(angle) * radius;
+
+    const size = 2 + (i % 4);
+
+    ctx.globalAlpha = 1 - progress;
+
+    ctx.fillStyle = i % 2 === 0
+      ? "#FFFFFF"
+      : "#FFD76B";
+
+    ctx.fillRect(px, py, size, size);
+
+  }
+
+  ctx.restore();
+
+  // Flash branco na tela inteira
+  const flash = Math.max(
+    0,
+    1 - Math.abs(time - 700) / 250
+  );
+
+  if (flash > 0) {
+
+    ctx.save();
+
+    ctx.fillStyle =
+      `rgba(255, 255, 255, ${flash * 0.85})`;
+
+    ctx.fillRect(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    ctx.restore();
+
+  }
+}
+
+
 // ======================================
 // LOOP PRINCIPAL
 // ======================================
@@ -4598,6 +4762,7 @@ updateGatoLaranja(deltaTime);
 updateET(deltaTime);
 updateFragmentoNaveProximity();
 updateNathanChapeuEt(deltaTime);
+updateEtLavanderiaTeleport(deltaTime);
 updateEtLavanderiaProximity();
   // Desenha o cômodo atual
  
@@ -4711,6 +4876,7 @@ drawEtLavanderiaPrompt();
 drawEtLavanderiaDialogue();
 
 drawNathanTeleportEffect();
+drawEtLavanderiaTeleportEffect();
 
 drawFirstGiftMessage();
 
@@ -5085,6 +5251,10 @@ conversouComNathan = false;
 nearEtLavanderia = false;
 etLavanderiaDialogueOpen = false;
 
+etLavanderiaTeleportando = false;
+etLavanderiaTeleporteTempo = 0;
+etLavanderiaDesapareceu = false;
+
 fragmentoNave1.visible = false;
 nearFragmentoNave = false;
 
@@ -5227,11 +5397,28 @@ if (giftVideoPlaying) {
 if (
   currentRoom === "lavanderia" &&
   conversouComNathan &&
+  !etLavanderiaDesapareceu &&
+  !etLavanderiaTeleportando &&
   (nearEtLavanderia || etLavanderiaDialogueOpen)
 ) {
 
-  etLavanderiaDialogueOpen =
-    !etLavanderiaDialogueOpen;
+  if (etLavanderiaDialogueOpen) {
+
+    // Fecha o diálogo
+    etLavanderiaDialogueOpen = false;
+
+    // Inicia o teletransporte
+    etLavanderiaTeleportando = true;
+    etLavanderiaTeleporteTempo = 0;
+
+    nearEtLavanderia = false;
+
+  } else {
+
+    // Abre o diálogo
+    etLavanderiaDialogueOpen = true;
+
+  }
 
   return;
 }
