@@ -88,6 +88,22 @@ let nearNathanChapeuEt = false;
 let nathanChapeuEtDialogueOpen = false;
 
 // ======================================
+// ET NA LAVANDERIA
+// ======================================
+
+let conversouComNathan = false;
+
+const etLavanderia = {
+  x: 220,
+  y: 180,
+  size: 90,
+  interactionDistance: 85
+};
+
+let nearEtLavanderia = false;
+let etLavanderiaDialogueOpen = false;
+
+// ======================================
 // GATO Jujuba
 // ======================================
 const jujuba = {
@@ -4344,6 +4360,216 @@ function drawNathanChapeuEtDialogue() {
 }
 
 
+function drawEtLavanderia() {
+
+  if (currentRoom !== "lavanderia") return;
+  if (!conversouComNathan) return;
+
+  if (
+    !etSprite.complete ||
+    !etSprite.naturalWidth
+  ) return;
+
+  const height = etLavanderia.size;
+
+  const width = height * (
+    etSprite.naturalWidth /
+    etSprite.naturalHeight
+  );
+
+  ctx.save();
+
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.drawImage(
+    etSprite,
+    Math.round(etLavanderia.x - width / 2),
+    Math.round(etLavanderia.y - height),
+    width,
+    height
+  );
+
+  ctx.restore();
+
+  // Nome acima do personagem
+  drawCharacterName(
+    "ET Zaldo",
+    etLavanderia.x,
+    etLavanderia.y - height - 13
+  );
+}
+
+
+function updateEtLavanderiaProximity() {
+
+  if (
+    currentRoom !== "lavanderia" ||
+    !conversouComNathan
+  ) {
+    nearEtLavanderia = false;
+    etLavanderiaDialogueOpen = false;
+    return;
+  }
+
+  const playerX =
+    player.x + player.width / 2;
+
+  const playerY =
+    player.y + player.height - 10;
+
+  const distance = Math.hypot(
+    playerX - etLavanderia.x,
+    playerY - etLavanderia.y
+  );
+
+  nearEtLavanderia =
+    distance < etLavanderia.interactionDistance;
+
+  // Fecha o diálogo ao se afastar
+  if (!nearEtLavanderia) {
+    etLavanderiaDialogueOpen = false;
+  }
+}
+
+
+function drawEtLavanderiaPrompt() {
+
+  if (currentRoom !== "lavanderia") return;
+  if (!conversouComNathan) return;
+  if (!nearEtLavanderia) return;
+  if (etLavanderiaDialogueOpen) return;
+
+  ctx.save();
+
+  const text = "APERTE ESPAÇO PARA FALAR";
+
+  ctx.font = "bold 10px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const width =
+    ctx.measureText(text).width + 20;
+
+  const height = 22;
+
+  const x = etLavanderia.x - width / 2;
+  const y = etLavanderia.y + 15;
+
+  // Fundo
+  ctx.fillStyle = "#302638";
+  ctx.fillRect(x, y, width, height);
+
+  // Texto
+  ctx.fillStyle = "#FFF2DF";
+
+  ctx.fillText(
+    text,
+    etLavanderia.x,
+    y + height / 2
+  );
+
+  ctx.restore();
+}
+
+
+function drawEtLavanderiaDialogue() {
+
+  if (currentRoom !== "lavanderia") return;
+  if (!conversouComNathan) return;
+  if (!etLavanderiaDialogueOpen) return;
+
+  ctx.save();
+
+  // ======================================
+  // FRASE DO ET - ALTERE AQUI
+  // ======================================
+
+  const message =
+    "Salve quebrada! noiz que voa? Sou Et zaldo de Guaianazes parça! é o seguinte truta, preciso de tu para procurar meus outros parceiros, eles estão em algum lugar da casa. Se voce me ajudar com isso, eu deixo vc dar uma volta na minha nave. Cada um dos meus irmãos tem uma peça da nave, achando eles voce acha as peças.";
+
+  const width = 280;
+  const padding = 12;
+  const lineHeight = 17;
+
+  ctx.font = "bold 11px monospace";
+
+  // Quebra automática do texto
+  const lines = wrapText(
+    message,
+    width - padding * 2
+  );
+
+  // Altura automática do balão
+  const height =
+    lines.length * lineHeight + padding * 2;
+
+  // Posição horizontal
+  const x = Math.max(
+    8,
+    Math.min(
+      etLavanderia.x - width / 2,
+      canvas.width - width - 8
+    )
+  );
+
+  // Posição vertical
+  const y = Math.max(
+    32,
+    etLavanderia.y -
+    etLavanderia.size - height - 20
+  );
+
+  // Sombra
+  ctx.fillStyle = "#302638";
+  ctx.fillRect(
+    x + 4,
+    y + 4,
+    width,
+    height
+  );
+
+  // Moldura
+  ctx.fillStyle = "#806486";
+  ctx.fillRect(x, y, width, height);
+
+  // Interior
+  ctx.fillStyle = "#FFF2DF";
+
+  ctx.fillRect(
+    x + 3,
+    y + 3,
+    width - 6,
+    height - 6
+  );
+
+  // Ponta do balão
+  ctx.fillRect(
+    etLavanderia.x - 6,
+    y + height - 2,
+    12,
+    10
+  );
+
+  // Configuração do texto
+  ctx.fillStyle = "#392E40";
+  ctx.font = "bold 11px monospace";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+
+  // Desenha todas as linhas
+  lines.forEach((line, index) => {
+
+    ctx.fillText(
+      line,
+      x + padding,
+      y + padding + index * lineHeight
+    );
+
+  });
+
+  ctx.restore();
+}
+
 // ======================================
 // LOOP PRINCIPAL
 // ======================================
@@ -4372,6 +4598,7 @@ updateGatoLaranja(deltaTime);
 updateET(deltaTime);
 updateFragmentoNaveProximity();
 updateNathanChapeuEt(deltaTime);
+updateEtLavanderiaProximity();
   // Desenha o cômodo atual
  
 drawRoom();
@@ -4438,6 +4665,12 @@ if (currentRoom === "quartoMae") {
 // Gato laranja correndo
 drawGatoLaranja();
 
+// ET na lavanderia
+drawEtLavanderia();
+
+// Personagem controlado
+drawPlayer();
+
 // Personagem controlado
 drawPlayer();
 
@@ -4472,6 +4705,10 @@ drawFragmentoNavePrompt();
 
 drawNathanChapeuEtPrompt();
 drawNathanChapeuEtDialogue();
+
+// Interações com o ET na lavanderia
+drawEtLavanderiaPrompt();
+drawEtLavanderiaDialogue();
 
 drawNathanTeleportEffect();
 
@@ -4844,6 +5081,9 @@ nathanTeleporteTempo = 0;
 
 nearNathanChapeuEt = false;
 nathanChapeuEtDialogueOpen = false;
+conversouComNathan = false;
+nearEtLavanderia = false;
+etLavanderiaDialogueOpen = false;
 
 fragmentoNave1.visible = false;
 nearFragmentoNave = false;
@@ -4983,6 +5223,19 @@ if (giftVideoPlaying) {
 
     if (event.repeat) return;
 
+    // Conversar com o ET na lavanderia
+if (
+  currentRoom === "lavanderia" &&
+  conversouComNathan &&
+  (nearEtLavanderia || etLavanderiaDialogueOpen)
+) {
+
+  etLavanderiaDialogueOpen =
+    !etLavanderiaDialogueOpen;
+
+  return;
+}
+
     // Conversar com Nathan
 if (
   currentRoom === "cozinha" &&
@@ -4993,9 +5246,14 @@ if (
 ) {
 
   nathanChapeuEtDialogueOpen =
-    !nathanChapeuEtDialogueOpen;
+  !nathanChapeuEtDialogueOpen;
 
-  return;
+// Libera o ET após conversar com Nathan
+if (nathanChapeuEtDialogueOpen) {
+  conversouComNathan = true;
+}
+
+return;
 }
 
 
