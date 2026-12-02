@@ -69,6 +69,21 @@ nathanChapeuEtSprite.onerror = () => {
   console.error("Erro ao carregar NathanChapeuEt.png");
 };
 
+const et2Sprite = new Image();
+
+et2Sprite.src =
+  "assets/characters/sprintes/Et2.png";
+
+et2Sprite.onerror = () => {
+  console.error("Erro ao carregar Et2.png!");
+};
+
+const et3Sprite = new Image();
+et3Sprite.src = "assets/characters/sprintes/Et3.png";
+
+const zeniaSprite = new Image();
+zeniaSprite.src = "assets/characters/sprintes/Zenia.png";
+
 // ======================================
 // NATHAN COM CHAPÉU DE ET
 // ======================================
@@ -105,6 +120,66 @@ let etLavanderiaDialogueOpen = false;
 let etLavanderiaTeleportando = false;
 let etLavanderiaTeleporteTempo = 0;
 let etLavanderiaDesapareceu = false;
+
+// ======================================
+// ET2 NO QUINTAL DO BOB
+// ======================================
+
+const et2 = {
+  x: 500,
+  y: 185,
+  size: 90,
+  interactionDistance: 85
+};
+
+let nearEt2 = false;
+let et2DialogueOpen = false;
+
+// Teletransporte do ET2
+let et2Teleportando = false;
+let et2TeleporteTempo = 0;
+let et2Desapareceu = false;
+
+// ======================================
+// ET3 E ZENIA NA SALA
+// ======================================
+
+const et3 = {
+  x: 235,
+  y: 190,
+  size: 120
+};
+
+const zenia = {
+  x: 310,
+  y: 190,
+  size: 110
+};
+
+let nearEt3Zenia = false;
+let et3ZeniaDialogueOpen = false;
+
+let conversaEt3ZeniaTempo = 0;
+let conversaEt3ZeniaIndex = 0;
+
+const conversasEt3Zenia = [
+  {
+    speaker: "ET3",
+    message: "Será que ela já encontrou o presente?"
+  },
+  {
+    speaker: "Zenia",
+    message: "Acho que sim! Vamos esperar por ela."
+  },
+  {
+    speaker: "ET3",
+    message: "Espero que ninguém descubra nosso segredo!"
+  },
+  {
+    speaker: "Zenia",
+    message: "Shhh! Ela pode estar chegando!"
+  }
+];
 
 // ======================================
 // GATO Jujuba
@@ -4615,13 +4690,26 @@ function updateEtLavanderiaTeleport(deltaTime) {
 
 function drawEtLavanderiaTeleportEffect() {
 
-  if (currentRoom !== "lavanderia") return;
-  if (!etLavanderiaTeleportando) return;
+  const isEt1 =
+    currentRoom === "lavanderia" &&
+    etLavanderiaTeleportando;
 
-  const x = etLavanderia.x;
-  const y = etLavanderia.y - 40;
+  const isEt2 =
+    currentRoom === "quartoLik" &&
+    et2Teleportando;
 
-  const time = etLavanderiaTeleporteTempo;
+  if (!isEt1 && !isEt2) return;
+
+  const personagem = isEt1
+    ? etLavanderia
+    : et2;
+
+  const x = personagem.x;
+  const y = personagem.y - 40;
+
+  const time = isEt1
+    ? etLavanderiaTeleporteTempo
+    : et2TeleporteTempo;
   const progress = Math.min(1, time / 2200);
 
   ctx.save();
@@ -4669,7 +4757,7 @@ function drawEtLavanderiaTeleportEffect() {
 
   ctx.ellipse(
     x,
-    etLavanderia.y,
+    personagem.y,
     15 + progress * 65,
     8 + progress * 25,
     0,
@@ -4734,6 +4822,547 @@ function drawEtLavanderiaTeleportEffect() {
 }
 
 
+function drawEt2() {
+
+  if (currentRoom !== "quartoLik") return;
+  if (!etLavanderiaDesapareceu) return;
+  if (et2Desapareceu) return;
+
+  if (
+    !et2Sprite.complete ||
+    !et2Sprite.naturalWidth
+  ) return;
+
+  const height = et2.size;
+
+  const width = height * (
+    et2Sprite.naturalWidth /
+    et2Sprite.naturalHeight
+  );
+
+  ctx.save();
+
+  ctx.imageSmoothingEnabled = false;
+
+  // Desaparecimento gradual
+  if (et2Teleportando) {
+
+    ctx.globalAlpha = 1 - Math.max(
+      0,
+      Math.min(
+        1,
+        (et2TeleporteTempo - 600) / 500
+      )
+    );
+
+  }
+
+  ctx.drawImage(
+    et2Sprite,
+    Math.round(et2.x - width / 2),
+    Math.round(et2.y - height),
+    width,
+    height
+  );
+
+  ctx.restore();
+
+  if (!et2Teleportando) {
+
+    drawCharacterName(
+      "ET2",
+      et2.x,
+      et2.y - height - 13
+    );
+
+  }
+}
+
+
+function updateEt2Proximity() {
+
+  if (
+  currentRoom !== "quartoLik" ||
+  !etLavanderiaDesapareceu ||
+  et2Teleportando ||
+  et2Desapareceu
+) {
+
+  nearEt2 = false;
+  et2DialogueOpen = false;
+
+  return;
+}
+
+  if (
+    currentRoom !== "quartoLik" ||
+    !etLavanderiaDesapareceu
+  ) {
+
+    nearEt2 = false;
+    et2DialogueOpen = false;
+
+    return;
+  }
+
+  const playerX =
+    player.x + player.width / 2;
+
+  const playerY =
+    player.y + player.height - 10;
+
+  const distance = Math.hypot(
+    playerX - et2.x,
+    playerY - et2.y
+  );
+
+  nearEt2 =
+    distance < et2.interactionDistance;
+
+  if (!nearEt2) {
+    et2DialogueOpen = false;
+  }
+}
+
+function drawEt2Prompt() {
+
+  if (currentRoom !== "quartoLik") return;
+  if (!etLavanderiaDesapareceu) return;
+  if (!nearEt2) return;
+  if (et2DialogueOpen) return;
+  if (et2Teleportando || et2Desapareceu) return;
+
+  ctx.save();
+
+  const text = "APERTE ESPAÇO PARA FALAR";
+
+  ctx.font = "bold 10px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const width =
+    ctx.measureText(text).width + 20;
+
+  const height = 22;
+
+  const x = Math.max(
+    8,
+    Math.min(
+      et2.x - width / 2,
+      canvas.width - width - 8
+    )
+  );
+
+  const y = et2.y + 15;
+
+  ctx.fillStyle = "#302638";
+  ctx.fillRect(x, y, width, height);
+
+  ctx.fillStyle = "#FFF2DF";
+
+  ctx.fillText(
+    text,
+    x + width / 2,
+    y + height / 2
+  );
+
+  ctx.restore();
+  
+}
+
+function drawEt2Dialogue() {
+
+  if (currentRoom !== "quartoLik") return;
+  if (!etLavanderiaDesapareceu) return;
+  if (!et2DialogueOpen) return;
+  if (et2Teleportando || et2Desapareceu) return;
+
+  ctx.save();
+
+  // ======================================
+  // FRASE DO ET2 - ALTERE AQUI
+  // ======================================
+
+  const message =
+    "Eita, nao to sentindo minha lingua desde que esse bob me ensinou a morder sapo kkkkkk. Nathan pediu pra deixar um presente na sua gaveta ai na vida real. OLHE A PRIMEIRA GAVETA DA SUA MESA DO LADO ESQUERDO PRA ACHAR O SEGUNDO PRESENTE! NA VIDA REAL";
+
+  const width = 280;
+  const padding = 12;
+  const lineHeight = 17;
+
+  ctx.font = "bold 11px monospace";
+
+  // Quebra automática das linhas
+  const lines = wrapText(
+    message,
+    width - padding * 2
+  );
+
+  // Altura automática do balão
+  const height =
+    lines.length * lineHeight + padding * 2;
+
+  // Impede que o balão saia pela lateral
+  const x = Math.max(
+    8,
+    Math.min(
+      et2.x - width / 2,
+      canvas.width - width - 8
+    )
+  );
+
+  // Tenta posicionar acima do personagem
+  let y = et2.y - et2.size - height - 20;
+
+  // Caso não tenha espaço, coloca abaixo
+  const below = y < 32;
+
+  if (below) {
+    y = et2.y + 20;
+  }
+
+  y = Math.max(
+    32,
+    Math.min(y, canvas.height - height - 8)
+  );
+
+  // Sombra
+  ctx.fillStyle = "#302638";
+  ctx.fillRect(x + 4, y + 4, width, height);
+
+  // Moldura
+  ctx.fillStyle = "#806486";
+  ctx.fillRect(x, y, width, height);
+
+  // Interior
+  ctx.fillStyle = "#FFF2DF";
+
+  ctx.fillRect(
+    x + 3,
+    y + 3,
+    width - 6,
+    height - 6
+  );
+
+  // Ponta do balão
+  ctx.beginPath();
+
+  if (below) {
+
+    ctx.moveTo(et2.x - 6, y + 3);
+    ctx.lineTo(et2.x + 6, y + 3);
+    ctx.lineTo(et2.x, y - 10);
+
+  } else {
+
+    ctx.moveTo(et2.x - 6, y + height - 3);
+    ctx.lineTo(et2.x + 6, y + height - 3);
+    ctx.lineTo(et2.x, y + height + 10);
+
+  }
+
+  ctx.closePath();
+  ctx.fill();
+
+  // Texto
+  ctx.fillStyle = "#392E40";
+  ctx.font = "bold 11px monospace";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+
+  lines.forEach((line, index) => {
+
+    ctx.fillText(
+      line,
+      x + padding,
+      y + padding + index * lineHeight
+    );
+
+  });
+
+  ctx.restore();
+}
+
+function updateEt2Teleport(deltaTime) {
+
+  if (!et2Teleportando) return;
+
+  et2TeleporteTempo += deltaTime;
+
+  if (et2TeleporteTempo >= 2200) {
+
+    et2Teleportando = false;
+    et2Desapareceu = true;
+
+    nearEt2 = false;
+    et2DialogueOpen = false;
+
+  }
+}
+
+
+function drawEt3Zenia() {
+
+  if (currentRoom !== "sala") return;
+  if (!et2Desapareceu) return;
+
+  const personagens = [
+    {
+      name: "ET3",
+      sprite: et3Sprite,
+      data: et3
+    },
+    {
+      name: "Zenia",
+      sprite: zeniaSprite,
+      data: zenia
+    }
+  ];
+
+  personagens.forEach(personagem => {
+
+    const sprite = personagem.sprite;
+    const data = personagem.data;
+
+    if (
+      !sprite.complete ||
+      !sprite.naturalWidth
+    ) return;
+
+    const height = data.size;
+
+    const width = height * (
+      sprite.naturalWidth /
+      sprite.naturalHeight
+    );
+
+    ctx.save();
+
+    ctx.imageSmoothingEnabled = false;
+
+    ctx.drawImage(
+      sprite,
+      Math.round(data.x - width / 2),
+      Math.round(data.y - height),
+      width,
+      height
+    );
+
+    ctx.restore();
+
+    drawCharacterName(
+      personagem.name,
+      data.x,
+      data.y - height - 13
+    );
+
+  });
+}
+
+function updateEt3Zenia(deltaTime) {
+
+  if (
+    currentRoom !== "sala" ||
+    !et2Desapareceu
+  ) {
+    nearEt3Zenia = false;
+    et3ZeniaDialogueOpen = false;
+    return;
+  }
+
+  const playerX =
+    player.x + player.width / 2;
+
+  const playerY =
+    player.y + player.height - 10;
+
+  const distanceEt3 = Math.hypot(
+    playerX - et3.x,
+    playerY - et3.y
+  );
+
+  const distanceZenia = Math.hypot(
+    playerX - zenia.x,
+    playerY - zenia.y
+  );
+
+  nearEt3Zenia =
+    Math.min(distanceEt3, distanceZenia) < 85;
+
+  if (!nearEt3Zenia) {
+    et3ZeniaDialogueOpen = false;
+  }
+}
+
+
+function drawEt3ZeniaBubble(message, personagem) {
+
+  ctx.save();
+
+  const width = 280;
+  const padding = 12;
+  const lineHeight = 17;
+
+  ctx.font = "bold 11px monospace";
+
+  const lines = wrapText(
+    message,
+    width - padding * 2
+  );
+
+  const height =
+    lines.length * lineHeight + padding * 2;
+
+  const x = Math.max(
+    8,
+    Math.min(
+      personagem.x - width / 2,
+      canvas.width - width - 8
+    )
+  );
+
+  let y =
+    personagem.y -
+    personagem.size -
+    height - 25;
+
+  const below = y < 32;
+
+  if (below) {
+    y = personagem.y + 40;
+  }
+
+  y = Math.max(
+    32,
+    Math.min(
+      y,
+      canvas.height - height - 8
+    )
+  );
+
+  // Sombra
+  ctx.fillStyle = "#302638";
+  ctx.fillRect(
+    x + 4, y + 4, width, height
+  );
+
+  // Moldura
+  ctx.fillStyle = "#806486";
+  ctx.fillRect(x, y, width, height);
+
+  // Interior
+  ctx.fillStyle = "#FFF2DF";
+
+  ctx.fillRect(
+    x + 3,
+    y + 3,
+    width - 6,
+    height - 6
+  );
+
+  // Ponta do balão
+  ctx.beginPath();
+
+  if (below) {
+
+    ctx.moveTo(personagem.x - 6, y + 3);
+    ctx.lineTo(personagem.x + 6, y + 3);
+    ctx.lineTo(personagem.x, y - 10);
+
+  } else {
+
+    ctx.moveTo(
+      personagem.x - 6,
+      y + height - 3
+    );
+
+    ctx.lineTo(
+      personagem.x + 6,
+      y + height - 3
+    );
+
+    ctx.lineTo(
+      personagem.x,
+      y + height + 10
+    );
+
+  }
+
+  ctx.closePath();
+  ctx.fill();
+
+  // Texto
+  ctx.fillStyle = "#392E40";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+
+  lines.forEach((line, index) => {
+
+    ctx.fillText(
+      line,
+      x + padding,
+      y + padding + index * lineHeight
+    );
+
+  });
+
+  ctx.restore();
+}
+
+
+function drawEt3ZeniaDialogue() {
+
+  if (currentRoom !== "sala") return;
+  if (!et2Desapareceu) return;
+  if (!et3ZeniaDialogueOpen) return;
+
+  // FRASE DA ZENIA
+  const message =
+    "Oi, Likeily! Estávamos esperando por você!";
+
+  drawEt3ZeniaBubble(message, et3);
+}
+
+
+function drawEt3ZeniaPrompt() {
+
+  if (currentRoom !== "sala") return;
+  if (!et2Desapareceu) return;
+  if (!nearEt3Zenia) return;
+  if (et3ZeniaDialogueOpen) return;
+
+  ctx.save();
+
+  const text = "APERTE ESPAÇO PARA FALAR";
+
+  ctx.font = "bold 10px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const width =
+    ctx.measureText(text).width + 20;
+
+  const height = 22;
+
+  const centerX = (et3.x + zenia.x) / 2;
+
+  const x = centerX - width / 2;
+  const y = Math.max(et3.y, zenia.y) + 15;
+
+  ctx.fillStyle = "#302638";
+  ctx.fillRect(x, y, width, height);
+
+  ctx.fillStyle = "#FFF2DF";
+
+  ctx.fillText(
+    text,
+    centerX,
+    y + height / 2
+  );
+
+  ctx.restore();
+}
+
 // ======================================
 // LOOP PRINCIPAL
 // ======================================
@@ -4764,6 +5393,11 @@ updateFragmentoNaveProximity();
 updateNathanChapeuEt(deltaTime);
 updateEtLavanderiaTeleport(deltaTime);
 updateEtLavanderiaProximity();
+
+updateEt2Teleport(deltaTime);
+updateEt2Proximity();
+
+updateEt3Zenia(deltaTime);
   // Desenha o cômodo atual
  
 drawRoom();
@@ -4832,9 +5466,8 @@ drawGatoLaranja();
 
 // ET na lavanderia
 drawEtLavanderia();
-
-// Personagem controlado
-drawPlayer();
+drawEt2();
+drawEt3Zenia();
 
 // Personagem controlado
 drawPlayer();
@@ -4874,6 +5507,11 @@ drawNathanChapeuEtDialogue();
 // Interações com o ET na lavanderia
 drawEtLavanderiaPrompt();
 drawEtLavanderiaDialogue();
+drawEt2Prompt();
+drawEt2Dialogue();
+
+drawEt3ZeniaDialogue();
+drawEt3ZeniaPrompt();
 
 drawNathanTeleportEffect();
 drawEtLavanderiaTeleportEffect();
@@ -5254,6 +5892,18 @@ etLavanderiaDialogueOpen = false;
 etLavanderiaTeleportando = false;
 etLavanderiaTeleporteTempo = 0;
 etLavanderiaDesapareceu = false;
+nearEt2 = false;
+et2DialogueOpen = false;
+
+et2Teleportando = false;
+et2TeleporteTempo = 0;
+et2Desapareceu = false;
+
+nearEt3Zenia = false;
+et3ZeniaDialogueOpen = false;
+
+conversaEt3ZeniaTempo = 0;
+conversaEt3ZeniaIndex = 0;
 
 fragmentoNave1.visible = false;
 nearFragmentoNave = false;
@@ -5392,6 +6042,47 @@ if (giftVideoPlaying) {
     event.preventDefault();
 
     if (event.repeat) return;
+
+// Conversar com ET3 e Zenia na sala
+if (
+  currentRoom === "sala" &&
+  et2Desapareceu &&
+  (nearEt3Zenia || et3ZeniaDialogueOpen)
+) {
+
+  et3ZeniaDialogueOpen =
+    !et3ZeniaDialogueOpen;
+
+  return;
+}
+
+// Conversar com ET2 no quarto da Likeily
+if (
+  currentRoom === "quartoLik" &&
+  etLavanderiaDesapareceu &&
+  !et2Desapareceu &&
+  !et2Teleportando &&
+  (nearEt2 || et2DialogueOpen)
+) {
+
+  if (et2DialogueOpen) {
+
+    et2DialogueOpen = false;
+
+    // Inicia o desaparecimento
+    et2Teleportando = true;
+    et2TeleporteTempo = 0;
+
+    nearEt2 = false;
+
+  } else {
+
+    et2DialogueOpen = true;
+
+  }
+
+  return;
+}
 
     // Conversar com o ET na lavanderia
 if (
