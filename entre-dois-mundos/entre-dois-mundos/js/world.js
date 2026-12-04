@@ -101,6 +101,8 @@ let nathanTeleporteTempo = 0;
 
 let nearNathanChapeuEt = false;
 let nathanChapeuEtDialogueOpen = false;
+let nathanDesaparecendo = false;
+let nathanDesapareceu = false;
 
 // ======================================
 // ET NA LAVANDERIA
@@ -4097,6 +4099,33 @@ function drawMensagemFragmento() {
 
 function updateNathanChapeuEt(deltaTime) {
 
+  // Nathan já desapareceu definitivamente
+if (nathanDesapareceu) {
+  nearNathanChapeuEt = false;
+  nathanChapeuEtDialogueOpen = false;
+  return;
+}
+
+// Atualiza o teletransporte de saída
+if (nathanDesaparecendo) {
+
+  nathanTeleporteTempo += deltaTime;
+
+  nearNathanChapeuEt = false;
+  nathanChapeuEtDialogueOpen = false;
+
+  if (nathanTeleporteTempo >= 2200) {
+
+    nathanDesaparecendo = false;
+    nathanDesapareceu = true;
+    nathanTeleportando = false;
+    nathanChapeuEtAtivo = false;
+
+  }
+
+  return;
+}
+
   if (currentRoom !== "cozinha") {
     nearNathanChapeuEt = false;
     nathanChapeuEtDialogueOpen = false;
@@ -4171,15 +4200,20 @@ function drawNathanChapeuEt() {
 
   // Nathan surge gradualmente no meio da luz
   if (nathanTeleportando) {
+    if (nathanDesapareceu) return;
+  const fade = Math.max(
+    0,
+    Math.min(
+      1,
+      (nathanTeleporteTempo - 600) / 500
+    )
+  );
 
-    ctx.globalAlpha = Math.max(
-      0,
-      Math.min(
-        1,
-        (nathanTeleporteTempo - 600) / 500
-      )
-    );
-  }
+  // Desaparece ou aparece gradualmente
+  ctx.globalAlpha = nathanDesaparecendo
+    ? 1 - fade
+    : fade;
+}
 
   ctx.drawImage(
     nathanChapeuEtSprite,
@@ -4320,7 +4354,8 @@ function drawNathanTeleportEffect() {
 }
 
 function drawNathanChapeuEtPrompt() {
-
+  if (nathanDesaparecendo) return;
+if (nathanDesapareceu) return;
   if (currentRoom !== "cozinha") return;
   if (!nathanChapeuEtAtivo) return;
   if (!nearNathanChapeuEt) return;
@@ -4352,7 +4387,8 @@ function drawNathanChapeuEtPrompt() {
 
 
 function drawNathanChapeuEtDialogue() {
-
+if (nathanDesaparecendo) return;
+if (nathanDesapareceu) return;
   if (currentRoom !== "cozinha") return;
   if (!nathanChapeuEtDialogueOpen) return;
 
@@ -5882,6 +5918,8 @@ etTempo = 0;
 nathanChapeuEtAtivo = false;
 nathanTeleportando = false;
 nathanTeleporteTempo = 0;
+nathanDesaparecendo = false;
+nathanDesapareceu = false;
 
 nearNathanChapeuEt = false;
 nathanChapeuEtDialogueOpen = false;
@@ -6114,24 +6152,41 @@ if (
   return;
 }
 
-    // Conversar com Nathan
+
+ // Conversar com Nathan
 if (
   currentRoom === "cozinha" &&
   nathanChapeuEtAtivo &&
   !nathanTeleportando &&
+  !nathanDesaparecendo &&
+  !nathanDesapareceu &&
   (nearNathanChapeuEt ||
    nathanChapeuEtDialogueOpen)
 ) {
 
-  nathanChapeuEtDialogueOpen =
-  !nathanChapeuEtDialogueOpen;
+  if (nathanChapeuEtDialogueOpen) {
 
-// Libera o ET após conversar com Nathan
-if (nathanChapeuEtDialogueOpen) {
-  conversouComNathan = true;
-}
+    // Fecha o diálogo
+    nathanChapeuEtDialogueOpen = false;
 
-return;
+    // Libera o ET na lavanderia
+    conversouComNathan = true;
+
+    // Inicia o teletransporte de saída
+    nathanDesaparecendo = true;
+    nathanTeleportando = true;
+    nathanTeleporteTempo = 0;
+
+    nearNathanChapeuEt = false;
+
+  } else {
+
+    // Abre o diálogo
+    nathanChapeuEtDialogueOpen = true;
+
+  }
+
+  return;
 }
 
 
