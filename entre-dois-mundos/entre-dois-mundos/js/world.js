@@ -226,14 +226,16 @@ const caminhosSapo = {
   ],
 
   frente: [
-    { x: 60, y: 220 },
-    { x: 130, y: 120 },
-    { x: 220, y: 300 },
-    { x: 320, y: 300 },
-    { x: 410, y: 130 },
-    { x: 490, y: 280 },
-    { x: 550, y: 150 }
-  ]
+  { x: 60, y: 220 },
+  { x: 130, y: 120 },
+  { x: 220, y: 300 },
+  { x: 320, y: 300 },
+  { x: 410, y: 130 },
+  { x: 490, y: 280 },
+  { x: 550, y: 150 },
+  { x: 600, y: 210 },
+  { x: 680, y: 210 }
+]
 
 };
 
@@ -1635,6 +1637,45 @@ const motherRoomObstacles = [
 
 function canMoveTo(x, y) {
   const box = playerBox(x, y);
+
+  // Distância de segurança durante a fuga do sapo
+if (
+  possuiRodo &&
+  sapoFugindo &&
+  !sapoChegouFrente &&
+  currentRoom === sapoFugaRoom
+) {
+
+  const sapo = chase.sapo;
+
+  const nextPlayerX =
+    x + player.width / 2;
+
+  const nextPlayerY =
+    y + player.height;
+
+  const distanciaNova = Math.hypot(
+    nextPlayerX - sapo.x,
+    nextPlayerY - sapo.y
+  );
+
+  const distanciaAtual = Math.hypot(
+    player.x + player.width / 2 - sapo.x,
+    player.y + player.height - sapo.y
+  );
+
+  const distanciaSegura = 65;
+
+  // Impede Likeily de avançar sobre o sapo,
+  // mas permite que ela se afaste
+  if (
+    distanciaNova < distanciaSegura &&
+    distanciaNova < distanciaAtual
+  ) {
+    return false;
+  }
+
+}
 
   // Colisão com as paredes
   const outside =
@@ -5398,24 +5439,40 @@ function drawEt3ZeniaBubble(message, personagem) {
 }
 
 
+
 function drawEt3ZeniaDialogue() {
 
   if (currentRoom !== "sala") return;
   if (!et2Desapareceu) return;
   if (!et3ZeniaDialogueOpen) return;
 
-  // FRASE DA ZENIA
-  const message = sapoChegouFrente
+  let message;
 
-  ? "Você conseguiu expulsar o sapo! Muito obrigado!"
+  if (naveFragmentos.has(3)) {
 
-  : possuiRodo
+    message =
+      "Muito obrigado pela ajuda, Likeily! Agora falta apenas um pedaço da nossa nave!";
 
-    ? "O sapo está no quintal do Bob! Vá atrás dele!"
+  } else if (sapoChegouFrente) {
 
-    : "Oi, Likeily! Eu preciso de sua ajuda! Enquanto aquele sapo estiver aqui meu irmão vai ficar mordendo ele com Bob. Pegue esse rodo e expulse o sapo da casa. Depois que fizer isso volte aqui que darei o terceiro pedaço da nave pra você.";
+    message =
+      "Você conseguiu expulsar o sapo! Muito obrigado! Como prometido, aqui está o terceiro pedaço da nossa nave.";
+
+  } else if (possuiRodo) {
+
+    message =
+      "O sapo está no quintal do Bob! Vá atrás dele!";
+
+  } else {
+
+    message =
+      "Oi, Likeily! Eu preciso de sua ajuda! Enquanto aquele sapo estiver aqui meu irmão vai ficar mordendo ele com Bob. Pegue esse rodo e expulse o sapo da casa. Depois que fizer isso volte aqui que darei o terceiro pedaço da nave pra você.";
+
+  }
+
   drawEt3ZeniaBubble(message, et3);
 }
+
 
 
 function drawEt3ZeniaPrompt() {
@@ -5637,11 +5694,86 @@ function updateSapoFuga(deltaTime) {
 
   const distance = Math.hypot(dx, dy);
 
-  // Velocidade da fuga
-  const velocidade = 155;
+// Posição dos pés da Likeily
+const playerX =
+  player.x + player.width / 2;
 
-  const step =
-    velocidade * Math.min(deltaTime, 50) / 1000;
+const playerY =
+  player.y + player.height;
+
+// Distância entre Likeily e o sapo
+const distanciaLikeily = Math.hypot(
+  sapo.x - playerX,
+  sapo.y - playerY
+);
+
+// Velocidades da fuga
+const velocidadeMinima = 120;
+const velocidadeMaxima = 380;
+const raioAlerta = 180;
+
+// Quanto mais perto, mais rápido
+const perigo = Math.max(
+  0,
+  Math.min(
+    1,
+    1 - distanciaLikeily / raioAlerta
+  )
+);
+
+const velocidade =
+  velocidadeMinima +
+  (velocidadeMaxima - velocidadeMinima) * perigo;
+
+const step =
+  velocidade * Math.min(deltaTime, 50) / 1000;
+
+  // Fuga emergencial quando Likeily estiver perto
+if (distanciaLikeily < 75) {
+
+  const fugaX = sapo.x - playerX;
+  const fugaY = sapo.y - playerY;
+
+  const distanciaFuga = Math.hypot(
+    fugaX,
+    fugaY
+  );
+
+  if (distanciaFuga > 0) {
+
+    sapo.x += fugaX / distanciaFuga * step;
+    sapo.y += fugaY / distanciaFuga * step;
+
+    // Mantém o sapo dentro do cenário
+    sapo.x = Math.max(
+      45,
+      Math.min(W - 45, sapo.x)
+    );
+
+    sapo.y = Math.max(
+      85,
+      Math.min(H - 45, sapo.y)
+    );
+
+    // Se estiver próximo de terminar o percurso,
+    // permite continuar em direção à saída
+    if (sapo.x < W - 60) {
+
+      sapo.timer += deltaTime;
+
+      if (sapo.timer >= 80) {
+
+        sapo.frame =
+          (sapo.frame + 1) % sapo.frames;
+
+        sapo.timer = 0;
+
+      }
+
+      return;
+    }
+  }
+}
 
   // Movimentação até o próximo ponto
   if (distance > step) {
@@ -5705,10 +5837,10 @@ function drawSapoFuga() {
 
   if (!possuiRodo) return;
 
-  if (
-    !sapoFugindo &&
-    !sapoChegouFrente
-  ) return;
+  // Não desenha o sapo após concluir a fuga
+  if (sapoChegouFrente) return;
+
+  if (!sapoFugindo) return;
 
   if (currentRoom !== sapoFugaRoom) return;
 
@@ -6510,7 +6642,8 @@ if (mensagemFragmentoOpen) {
 
     if (event.repeat) return;
 
-// Conversar com ET3 na sala
+
+ // Conversar com ET3 na sala
 if (
   currentRoom === "sala" &&
   et2Desapareceu &&
@@ -6519,7 +6652,24 @@ if (
 
   if (et3ZeniaDialogueOpen) {
 
+    // Fecha o balão de fala
     et3ZeniaDialogueOpen = false;
+
+    // Entrega o terceiro fragmento após expulsar o sapo
+    if (
+      sapoChegouFrente &&
+      !naveFragmentos.has(3)
+    ) {
+
+      naveFragmentos.add(3);
+
+      // Abre a tela de recompensa
+      mensagemFragmentoOpen = true;
+
+      keys.clear();
+
+      return;
+    }
 
     // Entrega o rodo apenas uma vez
     if (!possuiRodo) {
@@ -6533,12 +6683,14 @@ if (
 
   } else {
 
+    // Abre o balão de fala
     et3ZeniaDialogueOpen = true;
 
   }
 
   return;
 }
+
 
 // Conversar com ET2 no quarto da Likeily
 
