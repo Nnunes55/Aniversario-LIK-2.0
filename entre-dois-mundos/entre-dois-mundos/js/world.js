@@ -81,6 +81,15 @@ et2Sprite.onerror = () => {
 const et3Sprite = new Image();
 et3Sprite.src = "assets/characters/sprintes/Et3.png";
 
+const et4Sprite = new Image();
+
+et4Sprite.src =
+  "assets/characters/sprintes/Et4.png";
+
+et4Sprite.onerror = () => {
+  console.error("Erro ao carregar Et4.png!");
+};
+
 const zeniaSprite = new Image();
 zeniaSprite.src = "assets/characters/sprintes/Zenia.png";
 
@@ -161,6 +170,21 @@ const zenia = {
 
 let nearEt3Zenia = false;
 let et3ZeniaDialogueOpen = false;
+
+// ======================================
+// ET4 NA LAVANDERIA
+// ======================================
+
+const et4 = {
+  x: 320,
+  y: 190,
+  size: 120,
+  interactionDistance: 85
+};
+
+let nearEt4 = false;
+let et4DialogueOpen = false;
+
 // MISSÃO DO RODO E DO SAPO
 
 let possuiRodo = false;
@@ -5260,6 +5284,7 @@ function drawEt3Zenia() {
 
   if (currentRoom !== "sala") return;
   if (!et2Desapareceu) return;
+  if (naveFragmentos.has(3)) return;
 
   if (
     !et3Sprite.complete ||
@@ -5298,10 +5323,13 @@ function updateEt3Zenia(deltaTime) {
 
   if (
     currentRoom !== "sala" ||
-    !et2Desapareceu
+    !et2Desapareceu ||
+    naveFragmentos.has(3)
   ) {
+
     nearEt3Zenia = false;
     et3ZeniaDialogueOpen = false;
+
     return;
   }
 
@@ -5445,6 +5473,7 @@ function drawEt3ZeniaDialogue() {
   if (currentRoom !== "sala") return;
   if (!et2Desapareceu) return;
   if (!et3ZeniaDialogueOpen) return;
+  if (naveFragmentos.has(3)) return;
 
   let message;
 
@@ -5481,6 +5510,7 @@ function drawEt3ZeniaPrompt() {
   if (!et2Desapareceu) return;
   if (!nearEt3Zenia) return;
   if (et3ZeniaDialogueOpen) return;
+  if (naveFragmentos.has(3)) return;
 
   ctx.save();
 
@@ -5882,6 +5912,529 @@ function drawRodoLikeily() {
 
 }
 
+
+function drawEt4() {
+
+  if (currentRoom !== "lavanderia") return;
+
+  // Só aparece após receber o terceiro fragmento
+  if (!naveFragmentos.has(3)) return;
+
+  if (
+    !et4Sprite.complete ||
+    !et4Sprite.naturalWidth
+  ) return;
+
+  const height = et4.size;
+
+  const width = height * (
+    et4Sprite.naturalWidth /
+    et4Sprite.naturalHeight
+  );
+
+  ctx.save();
+
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.drawImage(
+    et4Sprite,
+    Math.round(et4.x - width / 2),
+    Math.round(et4.y - height),
+    width,
+    height
+  );
+
+  ctx.restore();
+
+  drawCharacterName(
+    "ET4",
+    et4.x,
+    et4.y - height - 13
+  );
+}
+
+function updateEt4Proximity() {
+
+  if (
+    currentRoom !== "lavanderia" ||
+    !naveFragmentos.has(3)
+  ) {
+
+    nearEt4 = false;
+    et4DialogueOpen = false;
+
+    return;
+  }
+
+  const playerX =
+    player.x + player.width / 2;
+
+  const playerY =
+    player.y + player.height - 10;
+
+  const distance = Math.hypot(
+    playerX - et4.x,
+    playerY - et4.y
+  );
+
+  nearEt4 =
+    distance < et4.interactionDistance;
+
+  if (!nearEt4) {
+    et4DialogueOpen = false;
+  }
+}
+
+
+function drawEt4Prompt() {
+
+  if (currentRoom !== "lavanderia") return;
+  if (!naveFragmentos.has(3)) return;
+  if (!nearEt4) return;
+  if (et4DialogueOpen) return;
+
+  ctx.save();
+
+  const text = "APERTE ESPAÇO PARA FALAR";
+
+  ctx.font = "bold 10px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const width =
+    ctx.measureText(text).width + 20;
+
+  const height = 22;
+
+  const x = et4.x - width / 2;
+  const y = et4.y + 15;
+
+  ctx.fillStyle = "#302638";
+
+  ctx.fillRect(
+    x,
+    y,
+    width,
+    height
+  );
+
+  ctx.fillStyle = "#FFF2DF";
+
+  ctx.fillText(
+    text,
+    et4.x,
+    y + height / 2
+  );
+
+  ctx.restore();
+}
+
+function drawEt4Dialogue() {
+
+  if (currentRoom !== "lavanderia") return;
+  if (!naveFragmentos.has(3)) return;
+  if (!et4DialogueOpen) return;
+
+  const message = naveFragmentos.has(4)
+
+    ? "Parabéns! Você conseguiu reunir todos os pedaços da nossa nave!"
+
+    : "Então você quer o último pedaço da nossa nave? Para conseguir, você precisa provar que realmente entende de música! Vamos ver se consegue acompanhar o ritmo!";
+
+  drawEt3ZeniaBubble(message, et4);
+
+}
+
+// =====================================
+// CENA FINAL DA NAVE ESPACIAL
+// =====================================
+
+let cenaNaveIniciada = false;
+let montagemNaveOpen = false;
+let montagemNaveTempo = 0;
+
+let et1FinalAtivo = false;
+let et1FinalDialogueOpen = false;
+let et1FinalTempo = 0;
+
+let et1Pilotando = false;
+let et1FinalConcluido = false;
+
+const et1Final = {
+  x: 320,
+  y: 210,
+  size: 100
+};
+
+const motoFinal = {
+  x: 390,
+  y: 250,
+  speed: 260
+};
+
+function drawMotoCB100(x, y, scale = 1) {
+
+  ctx.save();
+
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  ctx.imageSmoothingEnabled = false;
+
+  function rect(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  }
+
+  function line(x1, y1, x2, y2, color, width) {
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+  }
+
+  // Sombra
+  ctx.fillStyle = "rgba(0,0,0,0.20)";
+
+  ctx.beginPath();
+  ctx.ellipse(0, 3, 65, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rodas
+  for (const wheelX of [-45, 45]) {
+
+    ctx.fillStyle = "#18191E";
+
+    ctx.beginPath();
+    ctx.arc(wheelX, -16, 17, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#858C95";
+
+    ctx.beginPath();
+    ctx.arc(wheelX, -16, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#30343B";
+
+    ctx.beginPath();
+    ctx.arc(wheelX, -16, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (let a = 0; a < 6; a++) {
+
+      const angle = a * Math.PI / 3;
+
+      line(
+        wheelX,
+        -16,
+        wheelX + Math.cos(angle) * 10,
+        -16 + Math.sin(angle) * 10,
+        "#C5CBD0",
+        2
+      );
+
+    }
+
+  }
+
+  // Chassi
+  line(-45, -16, -15, -43, "#777E87", 6);
+  line(-15, -43, 22, -43, "#777E87", 6);
+  line(22, -43, 0, -15, "#777E87", 6);
+  line(0, -15, -45, -16, "#777E87", 5);
+
+  // Suspensão dianteira
+  line(29, -54, 45, -16, "#C5CBD0", 6);
+  line(29, -54, 45, -16, "#737B84", 2);
+
+  // Motor
+  rect(-12, -33, 31, 23, "#444A52");
+  rect(-9, -30, 25, 17, "#A0A7AF");
+
+  for (let i = 0; i < 4; i++) {
+
+    rect(
+      -9,
+      -29 + i * 4,
+      25,
+      2,
+      "#D0D4D9"
+    );
+
+  }
+
+  // Escapamento
+  rect(-43, -9, 53, 6, "#AAB0B8");
+  rect(-43, -9, 53, 2, "#E1E5E8");
+
+  // Banco
+  rect(-51, -49, 44, 10, "#15161B");
+  rect(-48, -49, 38, 3, "#41434A");
+
+  // Carenagem traseira
+  rect(-53, -39, 34, 7, "#B82C3D");
+
+  // Tanque vermelho
+  rect(-10, -53, 35, 18, "#751C29");
+  rect(-6, -57, 26, 22, "#C52E42");
+  rect(-2, -54, 19, 4, "#F36D77");
+  rect(20, -50, 8, 12, "#C52E42");
+
+  // Nome da moto
+  ctx.font = "bold 6px monospace";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillText("CB 100", 8, -41);
+
+  // Guidão
+  line(29, -54, 24, -68, "#AAB0B8", 3);
+  line(24, -68, 36, -70, "#AAB0B8", 3);
+
+  rect(33, -73, 10, 5, "#24252B");
+
+  // Farol
+  rect(32, -54, 12, 12, "#343840");
+  rect(40, -52, 5, 8, "#FFF0AD");
+
+  // Lanterna traseira
+  rect(-56, -43, 6, 6, "#FF4545");
+
+  // Para-lamas
+  rect(33, -35, 25, 5, "#C52E42");
+  rect(-58, -35, 25, 5, "#C52E42");
+
+  ctx.restore();
+
+}
+
+
+function iniciarMontagemNave() {
+
+  if (cenaNaveIniciada) return;
+
+  cenaNaveIniciada = true;
+
+  montagemNaveOpen = true;
+  montagemNaveTempo = 0;
+
+  keys.clear();
+
+}
+
+
+function updateMontagemNave(deltaTime) {
+
+  if (!montagemNaveOpen) return;
+
+  montagemNaveTempo += Math.min(deltaTime, 50);
+
+}
+
+
+function drawPedacoMontagem(x, y, rotation) {
+
+  ctx.save();
+
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+
+  ctx.shadowColor = "#FFDC85";
+  ctx.shadowBlur = 15;
+
+  ctx.fillStyle = "#AABFCE";
+  ctx.strokeStyle = "#526C80";
+  ctx.lineWidth = 3;
+
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -35);
+  ctx.quadraticCurveTo(35, -35, 35, 0);
+  ctx.closePath();
+
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = "#7CA8BF";
+  ctx.fillRect(5, -17, 17, 10);
+
+  ctx.fillStyle = "#FFDC85";
+  ctx.fillRect(7, -6, 7, 4);
+
+  ctx.restore();
+
+}
+
+
+function drawMontagemNave() {
+
+  if (!montagemNaveOpen) return;
+
+  const time = montagemNaveTempo;
+
+  const centerX = W / 2;
+  const centerY = H / 2;
+
+  ctx.save();
+
+  // Escurece o cenário
+  ctx.fillStyle = "rgba(12,8,22,0.96)";
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  // Título
+  ctx.font = "bold 20px monospace";
+  ctx.fillStyle = "#FFDC85";
+
+  ctx.fillText(
+    time < 4000
+      ? "MONTANDO A NAVE..."
+      : "MAS ESPERA... ISSO É UMA MOTO?!",
+    centerX,
+    45
+  );
+
+  // Brilho central
+  const glow = ctx.createRadialGradient(
+    centerX, centerY, 5,
+    centerX, centerY, 125
+  );
+
+  glow.addColorStop(0, "rgba(255,220,133,0.30)");
+  glow.addColorStop(1, "rgba(255,220,133,0)");
+
+  ctx.fillStyle = glow;
+
+  ctx.fillRect(
+    centerX - 130,
+    centerY - 130,
+    260,
+    260
+  );
+
+  // Fragmentos girando
+  if (time < 3500) {
+
+    const progress = Math.min(1, time / 3500);
+
+    const radius = 115 * (1 - progress);
+
+    const rotation =
+      time / 500 + progress * 4;
+
+    for (let i = 0; i < 4; i++) {
+
+      const angle =
+        rotation + i * Math.PI / 2;
+
+      const x =
+        centerX + Math.cos(angle) * radius;
+
+      const y =
+        centerY + Math.sin(angle) * radius;
+
+      drawPedacoMontagem(
+        x,
+        y,
+        angle + Math.PI / 2
+      );
+
+    }
+
+  }
+
+  // Revelação da motocicleta
+  if (time >= 3500) {
+
+    const progress = Math.min(
+      1,
+      (time - 3500) / 800
+    );
+
+    ctx.globalAlpha = progress;
+
+    drawMotoCB100(
+      centerX,
+      centerY + 55,
+      2.1
+    );
+
+    ctx.globalAlpha = 1;
+
+  }
+
+  // Clarão suave da transformação
+  if (time >= 3200 && time < 4200) {
+
+    const flash = Math.sin(
+      (time - 3200) / 1000 * Math.PI
+    ) * 0.65;
+
+    ctx.fillStyle =
+      `rgba(255,240,190,${flash})`;
+
+    ctx.fillRect(0, 0, W, H);
+
+  }
+
+  // Partículas douradas
+  for (let i = 0; i < 25; i++) {
+
+    const angle = i * 2.399 + time / 1800;
+
+    const radius =
+      65 + Math.sin(time / 700 + i) * 40;
+
+    const x =
+      centerX + Math.cos(angle) * radius;
+
+    const y =
+      centerY + Math.sin(angle) * radius;
+
+    ctx.fillStyle = "#FFDC85";
+    ctx.fillRect(x, y, 3, 3);
+
+  }
+
+  if (time >= 4300) {
+
+    ctx.fillStyle = "#FFF2DF";
+    ctx.font = "bold 19px monospace";
+
+    ctx.fillText(
+      "CB 100",
+      centerX,
+      H - 95
+    );
+
+  }
+
+  if (time >= 6000) {
+
+    ctx.fillStyle = "#FFDC85";
+    ctx.font = "bold 12px monospace";
+
+    ctx.fillText(
+      "APERTE ESPAÇO PARA CONTINUAR",
+      centerX,
+      H - 40
+    );
+
+  }
+
+  ctx.restore();
+
+}
+
 // ======================================
 // LOOP PRINCIPAL
 // ======================================
@@ -5901,7 +6454,8 @@ if (
   !giftMessageOpen &&
   !giftVideoPlaying &&
   !mensagemFragmentoOpen &&
-  !mensagemRodoOpen
+  !mensagemRodoOpen &&
+  !RhythmGame.isActive()
 ) {
   updatePlayer(deltaTime);
 }
@@ -5918,6 +6472,7 @@ updateEt2Teleport(deltaTime);
 updateEt2Proximity();
 
 updateEt3Zenia(deltaTime);
+updateEt4Proximity();
 updateSapoFuga(deltaTime);
   // Desenha o cômodo atual
  
@@ -6005,6 +6560,7 @@ drawGatoLaranja();
 drawEtLavanderia();
 drawEt2();
 drawEt3Zenia();
+drawEt4();
 
 // Sapo fugindo pela casa
 drawSapoFuga();
@@ -6055,6 +6611,8 @@ drawEt2Dialogue();
 
 drawEt3ZeniaDialogue();
 drawEt3ZeniaPrompt();
+drawEt4Prompt();
+drawEt4Dialogue();
 
 drawNathanTeleportEffect();
 drawEtLavanderiaTeleportEffect();
@@ -6449,6 +7007,10 @@ et2AguardandoRecompensa = false;
 
 nearEt3Zenia = false;
 et3ZeniaDialogueOpen = false;
+
+nearEt4 = false;
+et4DialogueOpen = false;
+
 possuiRodo = false;
 mensagemRodoOpen = false;
 
@@ -6534,6 +7096,11 @@ const movementKeys = new Set([
 ]);
 
 document.addEventListener("keydown", event => {
+
+  if (RhythmGame.handleKeyDown(event)) {
+  return;
+}
+RhythmGame.handleKeyUp(event);
 
   const key = event.key.startsWith("Arrow")
     ? event.key
@@ -6641,6 +7208,51 @@ if (mensagemFragmentoOpen) {
     event.preventDefault();
 
     if (event.repeat) return;
+
+
+// Conversar com ET4 na lavanderia
+if (
+  currentRoom === "lavanderia" &&
+  naveFragmentos.has(3) &&
+  (nearEt4 || et4DialogueOpen)
+) {
+
+  if (et4DialogueOpen) {
+
+    et4DialogueOpen = false;
+
+    if (!naveFragmentos.has(4)) {
+
+      keys.clear();
+
+      RhythmGame.start((success) => {
+
+        keys.clear();
+
+        // Ganhou o desafio musical
+        if (
+          success &&
+          !naveFragmentos.has(4)
+        ) {
+
+          naveFragmentos.add(4);
+
+          mensagemFragmentoOpen = true;
+
+        }
+
+      });
+
+    }
+
+  } else {
+
+    et4DialogueOpen = true;
+
+  }
+
+  return;
+}
 
 
  // Conversar com ET3 na sala

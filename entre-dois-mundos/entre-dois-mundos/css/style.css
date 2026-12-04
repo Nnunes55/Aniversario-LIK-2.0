@@ -368,3 +368,76 @@ h2 { font-size:clamp(16px, 3vw, 25px); color:#6c579c; }
   pointer-events: none;
   user-select: none;
 }
+
+
+/* ==================================
+   DESAFIO MUSICAL DO ET4
+================================== */
+
+#rhythm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #12101e;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-family: monospace;
+}
+
+#rhythm-overlay.active {
+  display: flex;
+}
+
+#rhythm-container {
+  position: relative;
+  width: min(95vw, 1400px);
+  height: min(90vh, 800px);
+  background: #1d172b;
+  border: 4px solid #9475b5;
+  box-shadow: 0 0 40px #8064a955;
+  overflow: hidden;
+}
+
+#rhythm-video {
+  position: absolute;
+  left: 2%;
+  top: 5%;
+  width: 54%;
+  height: 70%;
+  object-fit: contain;
+  background: #000;
+  pointer-events: none;
+}
+
+#rhythm-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#rhythm-result {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 10, 25, 0.95);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  color: #fff2df;
+  text-align: center;
+  gap: 18px;
+  z-index: 10;
+  padding: 20px;
+}
+
+#rhythm-result h1 {
+  color: #ffdc85;
+  font-size: clamp(24px, 4vw, 48px);
+}
+
+#rhythm-result p {
+  font-size: clamp(14px, 2vw, 22px);
+}
