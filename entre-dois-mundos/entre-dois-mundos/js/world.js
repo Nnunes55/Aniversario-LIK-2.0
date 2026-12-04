@@ -5915,8 +5915,10 @@ function drawRodoLikeily() {
 
 function drawEt4() {
 
-  if (currentRoom !== "lavanderia") return;
+    if (cenaNaveIniciada) return;
 
+  if (currentRoom !== "lavanderia") return;
+  
   // Só aparece após receber o terceiro fragmento
   if (!naveFragmentos.has(3)) return;
 
@@ -5954,6 +5956,14 @@ function drawEt4() {
 }
 
 function updateEt4Proximity() {
+  if (cenaNaveIniciada) {
+
+  nearEt4 = false;
+  et4DialogueOpen = false;
+
+  return;
+
+}
 
   if (
     currentRoom !== "lavanderia" ||
@@ -5989,6 +5999,7 @@ function updateEt4Proximity() {
 function drawEt4Prompt() {
 
   if (currentRoom !== "lavanderia") return;
+  if (cenaNaveIniciada) return;
   if (!naveFragmentos.has(3)) return;
   if (!nearEt4) return;
   if (et4DialogueOpen) return;
@@ -6032,6 +6043,7 @@ function drawEt4Prompt() {
 function drawEt4Dialogue() {
 
   if (currentRoom !== "lavanderia") return;
+    if (cenaNaveIniciada) return;
   if (!naveFragmentos.has(3)) return;
   if (!et4DialogueOpen) return;
 
@@ -6435,6 +6447,247 @@ function drawMontagemNave() {
 
 }
 
+
+function iniciarEt1Final() {
+
+  montagemNaveOpen = false;
+
+  et1FinalAtivo = true;
+  et1FinalDialogueOpen = false;
+  et1FinalTempo = 0;
+
+  et1Pilotando = false;
+
+  et1Final.x = 320;
+  et1Final.y = 210;
+
+  motoFinal.x = 390;
+  motoFinal.y = 250;
+
+  keys.clear();
+
+}
+
+
+function updateEt1Final(deltaTime) {
+
+  if (!et1FinalAtivo) return;
+  if (et1FinalConcluido) return;
+
+  et1FinalTempo += Math.min(deltaTime, 50);
+
+  // Abre o diálogo após o teletransporte
+  if (!et1Pilotando) {
+
+    if (et1FinalTempo >= 1200) {
+
+      et1FinalDialogueOpen = true;
+
+    }
+
+    return;
+
+  }
+
+  // Moto segue em direção à sala
+  motoFinal.x +=
+    motoFinal.speed *
+    Math.min(deltaTime, 50) / 1000;
+
+  // Aproxima a moto da porta direita
+  motoFinal.y +=
+    (195 - motoFinal.y) *
+    Math.min(1, deltaTime / 500);
+
+  // Desaparece ao sair do cenário
+  if (motoFinal.x > W + 90) {
+
+    et1FinalAtivo = false;
+    et1Pilotando = false;
+    et1FinalConcluido = true;
+
+    keys.clear();
+
+  }
+
+}
+
+
+function drawEt1FinalSprite(x, y, height) {
+
+  if (!etSprite.complete) return;
+  if (!etSprite.naturalWidth) return;
+
+  const width = height * (
+    etSprite.naturalWidth /
+    etSprite.naturalHeight
+  );
+
+  ctx.save();
+
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.drawImage(
+    etSprite,
+    Math.round(x - width / 2),
+    Math.round(y - height),
+    width,
+    height
+  );
+
+  ctx.restore();
+
+}
+
+
+function drawEt1Final() {
+
+  if (currentRoom !== "lavanderia") return;
+  if (!et1FinalAtivo) return;
+
+  if (et1Pilotando) {
+
+    const vibration =
+      Math.sin(performance.now() / 35) * 1.5;
+
+    // Fumaça do escapamento
+    for (let i = 0; i < 7; i++) {
+
+      const x =
+        motoFinal.x - 60 - i * 8;
+
+      const y =
+        motoFinal.y - 8 +
+        Math.sin(et1FinalTempo / 100 + i) * 5;
+
+      ctx.fillStyle =
+        `rgba(190,190,200,${0.4 - i * 0.05})`;
+
+      ctx.fillRect(x, y, 5 + i, 5 + i);
+
+    }
+
+    // Moto
+    drawMotoCB100(
+      motoFinal.x,
+      motoFinal.y + vibration,
+      0.9
+    );
+
+    // ET em cima da moto
+    drawEt1FinalSprite(
+      motoFinal.x - 15,
+      motoFinal.y - 36 + vibration,
+      68
+    );
+
+    return;
+
+  }
+
+  // Moto estacionada
+  drawMotoCB100(
+    motoFinal.x,
+    motoFinal.y,
+    0.9
+  );
+
+  // ET1 ao lado da moto
+  ctx.save();
+
+  ctx.globalAlpha = Math.min(
+    1,
+    et1FinalTempo / 700
+  );
+
+  drawEt1FinalSprite(
+    et1Final.x,
+    et1Final.y,
+    et1Final.size
+  );
+
+  ctx.restore();
+
+  // Efeito de teletransporte
+  if (et1FinalTempo < 1200) {
+
+    const alpha =
+      1 - et1FinalTempo / 1200;
+
+    const glow = ctx.createRadialGradient(
+      et1Final.x, et1Final.y - 45, 0,
+      et1Final.x, et1Final.y - 45, 65
+    );
+
+    glow.addColorStop(
+      0,
+      `rgba(255,245,190,${alpha * 0.85})`
+    );
+
+    glow.addColorStop(
+      1,
+      "rgba(255,220,100,0)"
+    );
+
+    ctx.fillStyle = glow;
+
+    ctx.fillRect(
+      et1Final.x - 70,
+      et1Final.y - 115,
+      140,
+      140
+    );
+
+    for (let i = 0; i < 25; i++) {
+
+      const angle =
+        i * 2.399 + et1FinalTempo / 180;
+
+      const radius = 25 + i % 5 * 6;
+
+      const x =
+        et1Final.x + Math.cos(angle) * radius;
+
+      const y =
+        et1Final.y - 45 +
+        Math.sin(angle) * radius;
+
+      ctx.fillStyle =
+        `rgba(255,220,120,${alpha})`;
+
+      ctx.fillRect(x, y, 4, 4);
+
+    }
+
+  } else {
+
+    drawCharacterName(
+      "ET1",
+      et1Final.x,
+      et1Final.y - et1Final.size - 13
+    );
+
+  }
+
+}
+
+
+function drawEt1FinalDialogue() {
+
+  if (currentRoom !== "lavanderia") return;
+  if (!et1FinalAtivo) return;
+  if (!et1FinalDialogueOpen) return;
+
+  const message =
+    "Essa era a minha nave! Muito obrigado por encontrar todos os pedaços, Likeily! Prometo que um dia vou te levar para passear nela!";
+
+  drawEt3ZeniaBubble(
+    message,
+    et1Final
+  );
+
+}
+
 // ======================================
 // LOOP PRINCIPAL
 // ======================================
@@ -6455,9 +6708,13 @@ if (
   !giftVideoPlaying &&
   !mensagemFragmentoOpen &&
   !mensagemRodoOpen &&
-  !RhythmGame.isActive()
+  !RhythmGame.isActive() &&
+  !montagemNaveOpen &&
+  !et1FinalAtivo
 ) {
+
   updatePlayer(deltaTime);
+
 }
 updateJujubaProximity();
 updateBranquinhaProximity();
@@ -6473,6 +6730,8 @@ updateEt2Proximity();
 
 updateEt3Zenia(deltaTime);
 updateEt4Proximity();
+updateMontagemNave(deltaTime);
+updateEt1Final(deltaTime);
 updateSapoFuga(deltaTime);
   // Desenha o cômodo atual
  
@@ -6561,6 +6820,7 @@ drawEtLavanderia();
 drawEt2();
 drawEt3Zenia();
 drawEt4();
+drawEt1Final();
 
 // Sapo fugindo pela casa
 drawSapoFuga();
@@ -6613,6 +6873,7 @@ drawEt3ZeniaDialogue();
 drawEt3ZeniaPrompt();
 drawEt4Prompt();
 drawEt4Dialogue();
+drawEt1FinalDialogue();
 
 drawNathanTeleportEffect();
 drawEtLavanderiaTeleportEffect();
@@ -6622,6 +6883,7 @@ drawFirstGiftMessage();
 drawMensagemFragmento();
 
 drawMensagemRodo();
+drawMontagemNave();
 
 animationId = requestAnimationFrame(gameLoop);
 }
@@ -7077,6 +7339,24 @@ nearJose = false;
 
   animationId =
     requestAnimationFrame(gameLoop);
+
+    cenaNaveIniciada = false;
+
+montagemNaveOpen = false;
+montagemNaveTempo = 0;
+
+et1FinalAtivo = false;
+et1FinalDialogueOpen = false;
+et1FinalTempo = 0;
+
+et1Pilotando = false;
+et1FinalConcluido = false;
+
+et1Final.x = 320;
+et1Final.y = 210;
+
+motoFinal.x = 390;
+motoFinal.y = 250;
 }
 
 
@@ -7100,7 +7380,53 @@ document.addEventListener("keydown", event => {
   if (RhythmGame.handleKeyDown(event)) {
   return;
 }
-RhythmGame.handleKeyUp(event);
+
+// Controlar a animação da montagem
+if (montagemNaveOpen) {
+
+  event.preventDefault();
+
+  if (
+    event.code === "Space" &&
+    !event.repeat &&
+    montagemNaveTempo >= 6000
+  ) {
+
+    iniciarEt1Final();
+
+  }
+
+  return;
+
+}
+
+
+// Controlar a cena final do ET1
+if (et1FinalAtivo) {
+
+  event.preventDefault();
+
+  if (
+    event.code === "Space" &&
+    !event.repeat &&
+    et1FinalDialogueOpen &&
+    !et1Pilotando
+  ) {
+
+    et1FinalDialogueOpen = false;
+
+    et1Pilotando = true;
+    et1FinalTempo = 0;
+
+    keys.clear();
+
+  }
+
+  return;
+
+}
+
+
 
   const key = event.key.startsWith("Arrow")
     ? event.key
@@ -7180,6 +7506,17 @@ if (mensagemFragmentoOpen) {
     mensagemFragmentoOpen = false;
 
     keys.clear();
+    // Montar a nave após coletar os quatro fragmentos
+if (
+  naveFragmentos.size === 4 &&
+  !cenaNaveIniciada
+) {
+
+  iniciarMontagemNave();
+
+  return;
+
+}
 
     // ET2 desaparece após entregar o fragmento
     if (et2AguardandoRecompensa) {
@@ -7225,23 +7562,22 @@ if (
 
       keys.clear();
 
-      RhythmGame.start((success) => {
+      RhythmGame.start(() => {
 
-        keys.clear();
+  keys.clear();
 
-        // Ganhou o desafio musical
-        if (
-          success &&
-          !naveFragmentos.has(4)
-        ) {
+  nearEt4 = false;
+  et4DialogueOpen = false;
 
-          naveFragmentos.add(4);
+  if (!naveFragmentos.has(4)) {
 
-          mensagemFragmentoOpen = true;
+    naveFragmentos.add(4);
 
-        }
+    mensagemFragmentoOpen = true;
 
-      });
+  }
+
+});
 
     }
 
@@ -7501,11 +7837,14 @@ if (
 // Solta a tecla de movimentação
 document.addEventListener("keyup", event => {
 
+  RhythmGame.handleKeyUp(event);
+
   const key = event.key.startsWith("Arrow")
     ? event.key
     : event.key.toLowerCase();
 
   keys.delete(key);
+
 });
 
 // Limpa as teclas ao sair da janela
