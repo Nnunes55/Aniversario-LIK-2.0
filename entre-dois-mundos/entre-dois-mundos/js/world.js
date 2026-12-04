@@ -141,13 +141,14 @@ let et2DialogueOpen = false;
 let et2Teleportando = false;
 let et2TeleporteTempo = 0;
 let et2Desapareceu = false;
+let et2AguardandoRecompensa = false;
 
 // ======================================
 // ET3 E ZENIA NA SALA
 // ======================================
 
 const et3 = {
-  x: 235,
+  x: 380,
   y: 190,
   size: 120
 };
@@ -160,6 +161,81 @@ const zenia = {
 
 let nearEt3Zenia = false;
 let et3ZeniaDialogueOpen = false;
+// MISSÃO DO RODO E DO SAPO
+
+let possuiRodo = false;
+let mensagemRodoOpen = false;
+
+let sapoFugindo = false;
+let sapoChegouFrente = false;
+
+let sapoFugaRoom = "quintalBob";
+let sapoRotaIndex = 0;
+
+const rotaFugaSapo = [
+  "quintalBob",
+  "lavanderia",
+  "cozinha",
+  "sala",
+  "frente"
+];
+
+const caminhosSapo = {
+
+  quintalBob: [
+    { x: 150, y: 140 },
+    { x: 230, y: 280 },
+    { x: 320, y: 130 },
+    { x: 410, y: 280 },
+    { x: 500, y: 145 },
+    { x: 575, y: 210 },
+    { x: 665, y: 210 }
+  ],
+
+  lavanderia: [
+    { x: 60, y: 210 },
+    { x: 130, y: 120 },
+    { x: 220, y: 290 },
+    { x: 310, y: 120 },
+    { x: 400, y: 290 },
+    { x: 490, y: 120 },
+    { x: 575, y: 210 },
+    { x: 665, y: 210 }
+  ],
+
+  cozinha: [
+    { x: 60, y: 210 },
+    { x: 130, y: 125 },
+    { x: 210, y: 175 },
+    { x: 300, y: 125 },
+    { x: 390, y: 175 },
+    { x: 480, y: 125 },
+    { x: 575, y: 210 },
+    { x: 665, y: 210 }
+  ],
+
+  sala: [
+    { x: 60, y: 140 },
+    { x: 130, y: 110 },
+    { x: 220, y: 180 },
+    { x: 310, y: 140 },
+    { x: 400, y: 180 },
+    { x: 490, y: 140 },
+    { x: 575, y: 180 },
+    { x: 665, y: 220 }
+  ],
+
+  frente: [
+    { x: 60, y: 220 },
+    { x: 130, y: 120 },
+    { x: 220, y: 300 },
+    { x: 320, y: 300 },
+    { x: 410, y: 130 },
+    { x: 490, y: 280 },
+    { x: 550, y: 150 }
+  ]
+
+};
 
 let conversaEt3ZeniaTempo = 0;
 let conversaEt3ZeniaIndex = 0;
@@ -4033,7 +4109,9 @@ function drawMensagemFragmento() {
   ctx.font = "11px monospace";
 
   ctx.fillText(
-    "Será que aquele ET deixou isso cair?",
+    naveFragmentos.has(2)
+  ? "Você recebeu mais um fragmento da nave!"
+  : "Será que aquele ET deixou isso cair?",
     W / 2,
     y + 151
   );
@@ -4961,7 +5039,7 @@ function updateEt2Proximity() {
 }
 
 function drawEt2Prompt() {
-
+  if (et2AguardandoRecompensa) return;
   if (currentRoom !== "quartoLik") return;
   if (!etLavanderiaDesapareceu) return;
   if (!nearEt2) return;
@@ -5142,57 +5220,37 @@ function drawEt3Zenia() {
   if (currentRoom !== "sala") return;
   if (!et2Desapareceu) return;
 
-  const personagens = [
-    {
-      name: "ET3",
-      sprite: et3Sprite,
-      data: et3
-    },
-    {
-      name: "Zenia",
-      sprite: zeniaSprite,
-      data: zenia
-    }
-  ];
+  if (
+    !et3Sprite.complete ||
+    !et3Sprite.naturalWidth
+  ) return;
 
-  personagens.forEach(personagem => {
+  const height = et3.size;
 
-    const sprite = personagem.sprite;
-    const data = personagem.data;
+  const width = height * (
+    et3Sprite.naturalWidth /
+    et3Sprite.naturalHeight
+  );
 
-    if (
-      !sprite.complete ||
-      !sprite.naturalWidth
-    ) return;
+  ctx.save();
 
-    const height = data.size;
+  ctx.imageSmoothingEnabled = false;
 
-    const width = height * (
-      sprite.naturalWidth /
-      sprite.naturalHeight
-    );
+  ctx.drawImage(
+    et3Sprite,
+    Math.round(et3.x - width / 2),
+    Math.round(et3.y - height),
+    width,
+    height
+  );
 
-    ctx.save();
+  ctx.restore();
 
-    ctx.imageSmoothingEnabled = false;
-
-    ctx.drawImage(
-      sprite,
-      Math.round(data.x - width / 2),
-      Math.round(data.y - height),
-      width,
-      height
-    );
-
-    ctx.restore();
-
-    drawCharacterName(
-      personagem.name,
-      data.x,
-      data.y - height - 13
-    );
-
-  });
+  drawCharacterName(
+    "ET3",
+    et3.x,
+    et3.y - height - 13
+  );
 }
 
 function updateEt3Zenia(deltaTime) {
@@ -5212,18 +5270,12 @@ function updateEt3Zenia(deltaTime) {
   const playerY =
     player.y + player.height - 10;
 
-  const distanceEt3 = Math.hypot(
+  const distance = Math.hypot(
     playerX - et3.x,
     playerY - et3.y
   );
 
-  const distanceZenia = Math.hypot(
-    playerX - zenia.x,
-    playerY - zenia.y
-  );
-
-  nearEt3Zenia =
-    Math.min(distanceEt3, distanceZenia) < 85;
+  nearEt3Zenia = distance < 85;
 
   if (!nearEt3Zenia) {
     et3ZeniaDialogueOpen = false;
@@ -5353,9 +5405,15 @@ function drawEt3ZeniaDialogue() {
   if (!et3ZeniaDialogueOpen) return;
 
   // FRASE DA ZENIA
-  const message =
-    "Oi, Likeily! Estávamos esperando por você!";
+  const message = sapoChegouFrente
 
+  ? "Você conseguiu expulsar o sapo! Muito obrigado!"
+
+  : possuiRodo
+
+    ? "O sapo está no quintal do Bob! Vá atrás dele!"
+
+    : "Oi, Likeily! Eu preciso de sua ajuda! Enquanto aquele sapo estiver aqui meu irmão vai ficar mordendo ele com Bob. Pegue esse rodo e expulse o sapo da casa. Depois que fizer isso volte aqui que darei o terceiro pedaço da nave pra você.";
   drawEt3ZeniaBubble(message, et3);
 }
 
@@ -5380,10 +5438,10 @@ function drawEt3ZeniaPrompt() {
 
   const height = 22;
 
-  const centerX = (et3.x + zenia.x) / 2;
+ const centerX = et3.x;
 
-  const x = centerX - width / 2;
-  const y = Math.max(et3.y, zenia.y) + 15;
+const x = centerX - width / 2;
+const y = et3.y + 15;
 
   ctx.fillStyle = "#302638";
   ctx.fillRect(x, y, width, height);
@@ -5397,6 +5455,299 @@ function drawEt3ZeniaPrompt() {
   );
 
   ctx.restore();
+}
+
+function drawRodo(x, y, scale = 1) {
+
+  ctx.save();
+
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.rotate(-0.25);
+
+  ctx.imageSmoothingEnabled = false;
+
+  // Contorno do cabo
+  ctx.fillStyle = "#61452E";
+  ctx.fillRect(-3, -45, 6, 85);
+
+  // Cabo de madeira
+  ctx.fillStyle = "#C49A65";
+  ctx.fillRect(-2, -44, 4, 83);
+
+  // Brilho do cabo
+  ctx.fillStyle = "#E7C99B";
+  ctx.fillRect(-1, -43, 1, 80);
+
+  // Encaixe
+  ctx.fillStyle = "#757D82";
+  ctx.fillRect(-5, 32, 10, 9);
+
+  // Base do rodo
+  ctx.fillStyle = "#344A50";
+  ctx.fillRect(-24, 39, 48, 10);
+
+  ctx.fillStyle = "#64B9A8";
+  ctx.fillRect(-22, 40, 44, 5);
+
+  // Borracha
+  ctx.fillStyle = "#24252B";
+  ctx.fillRect(-24, 47, 48, 5);
+
+  ctx.restore();
+}
+
+function drawMensagemRodo() {
+
+  if (!mensagemRodoOpen) return;
+
+  ctx.save();
+
+  // Escurece o cenário
+  ctx.fillStyle = "rgba(15, 10, 25, 0.80)";
+  ctx.fillRect(0, 0, W, H);
+
+  const width = 420;
+  const height = 280;
+
+  const x = (W - width) / 2;
+  const y = (H - height) / 2;
+
+  // Sombra
+  ctx.fillStyle = "#17121F";
+  ctx.fillRect(x + 6, y + 6, width, height);
+
+  // Fundo
+  ctx.fillStyle = "#302638";
+  ctx.fillRect(x, y, width, height);
+
+  // Borda dourada
+  ctx.strokeStyle = "#E6C477";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x, y, width, height);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  // Título
+  ctx.font = "bold 20px monospace";
+  ctx.fillStyle = "#FFDC85";
+
+  ctx.fillText(
+    "ITEM RECEBIDO!",
+    W / 2,
+    y + 30
+  );
+
+  // Animação flutuante
+  const floating =
+    Math.sin(performance.now() / 350) * 5;
+
+  // Brilho atrás do rodo
+  const glow = ctx.createRadialGradient(
+    W / 2, y + 110, 5,
+    W / 2, y + 110, 65
+  );
+
+  glow.addColorStop(0, "rgba(255,220,133,0.35)");
+  glow.addColorStop(1, "rgba(255,220,133,0)");
+
+  ctx.fillStyle = glow;
+
+  ctx.fillRect(
+    W / 2 - 70,
+    y + 40,
+    140,
+    140
+  );
+
+  drawRodo(
+    W / 2,
+    y + 105 + floating,
+    1.1
+  );
+
+  ctx.font = "bold 18px monospace";
+  ctx.fillStyle = "#FFF2DF";
+
+  ctx.fillText(
+    "Rodo",
+    W / 2,
+    y + 185
+  );
+
+  ctx.font = "bold 11px monospace";
+
+  ctx.fillText(
+    "Use o rodo para expulsar o sapo da casa!",
+    W / 2,
+    y + 215
+  );
+
+  if (Math.floor(performance.now() / 500) % 2 === 0) {
+
+    ctx.fillStyle = "#FFDC85";
+
+    ctx.fillText(
+      "APERTE ESPAÇO PARA CONTINUAR",
+      W / 2,
+      y + 255
+    );
+  }
+
+  ctx.restore();
+}
+
+
+function updateSapoFuga(deltaTime) {
+
+  if (!possuiRodo) return;
+  if (mensagemRodoOpen) return;
+  if (sapoChegouFrente) return;
+
+  const sapo = chase.sapo;
+
+  // Inicia a perseguição no quintal do Bob
+  if (
+    currentRoom === "quintalBob" &&
+    !sapoFugindo
+  ) {
+
+    sapoFugindo = true;
+    sapoFugaRoom = "quintalBob";
+    sapoRotaIndex = 0;
+
+  }
+
+  if (!sapoFugindo) return;
+
+  // Espera Likeily entrar no próximo cômodo
+  if (currentRoom !== sapoFugaRoom) return;
+
+  const caminho = caminhosSapo[sapoFugaRoom];
+
+  if (!caminho) return;
+
+  const destino = caminho[sapoRotaIndex];
+
+  if (!destino) return;
+
+  const dx = destino.x - sapo.x;
+  const dy = destino.y - sapo.y;
+
+  const distance = Math.hypot(dx, dy);
+
+  // Velocidade da fuga
+  const velocidade = 155;
+
+  const step =
+    velocidade * Math.min(deltaTime, 50) / 1000;
+
+  // Movimentação até o próximo ponto
+  if (distance > step) {
+
+    sapo.x += dx / distance * step;
+    sapo.y += dy / distance * step;
+
+  } else {
+
+    sapo.x = destino.x;
+    sapo.y = destino.y;
+
+    sapoRotaIndex++;
+
+  }
+
+  // Animação dos dois frames do sapo
+  sapo.timer += deltaTime;
+
+  while (sapo.timer >= sapo.frameDuration) {
+
+    sapo.frame =
+      (sapo.frame + 1) % sapo.frames;
+
+    sapo.timer -= sapo.frameDuration;
+
+  }
+
+  // Terminou o caminho do cômodo
+  if (sapoRotaIndex >= caminho.length) {
+
+    const roomIndex =
+      rotaFugaSapo.indexOf(sapoFugaRoom);
+
+    // Chegou ao quintal da frente
+    if (sapoFugaRoom === "frente") {
+
+      sapoChegouFrente = true;
+      sapoFugindo = false;
+      sapo.frame = 0;
+
+      return;
+    }
+
+    // Passa para o próximo cômodo
+    sapoFugaRoom =
+      rotaFugaSapo[roomIndex + 1];
+
+    sapoRotaIndex = 0;
+
+    const entrada =
+      caminhosSapo[sapoFugaRoom][0];
+
+    sapo.x = entrada.x;
+    sapo.y = entrada.y;
+
+  }
+}
+
+function drawSapoFuga() {
+
+  if (!possuiRodo) return;
+
+  if (
+    !sapoFugindo &&
+    !sapoChegouFrente
+  ) return;
+
+  if (currentRoom !== sapoFugaRoom) return;
+
+  const sapo = chase.sapo;
+
+  drawChaseSprite(
+    sapoSprite,
+    sapo
+  );
+
+  drawCharacterName(
+    "Sapo",
+    sapo.x,
+    sapo.y - sapo.size - 13
+  );
+
+}
+function drawRodoLikeily() {
+
+  if (!possuiRodo) return;
+
+  if (sapoChegouFrente) return;
+
+  const x =
+    player.x + player.width / 2 + 22;
+
+  const y =
+    player.y + player.height - 30;
+
+  const movement = walking
+    ? Math.sin(performance.now() / 100) * 3
+    : 0;
+
+  drawRodo(
+    x,
+    y + movement,
+    0.65
+  );
+
 }
 
 // ======================================
@@ -5417,7 +5768,8 @@ function gameLoop(timestamp = 0) {
 if (
   !giftMessageOpen &&
   !giftVideoPlaying &&
-  !mensagemFragmentoOpen
+  !mensagemFragmentoOpen &&
+  !mensagemRodoOpen
 ) {
   updatePlayer(deltaTime);
 }
@@ -5434,6 +5786,7 @@ updateEt2Teleport(deltaTime);
 updateEt2Proximity();
 
 updateEt3Zenia(deltaTime);
+updateSapoFuga(deltaTime);
   // Desenha o cômodo atual
  
 drawRoom();
@@ -5464,25 +5817,41 @@ if (currentRoom === "frente") {
 
 // Quintal do Bob
 if (currentRoom === "quintalBob") {
-  updateChase(deltaTime);
-  drawChase();
+
+  if (!possuiRodo) {
+
+    // Perseguição original
+    updateChase(deltaTime);
+    drawChase();
+
+    drawCharacterName(
+      "Sapo",
+      chase.sapo.x,
+      chase.sapo.y - chase.sapo.size - 13
+    );
+
+  } else {
+
+    // Bob permanece no quintal
+    drawChaseSprite(
+      bobSprite,
+      chase.bob
+    );
+
+  }
+
   updateBobBark(deltaTime);
 
-  // Nome do Bob
   drawCharacterName(
     "Bob",
     chase.bob.x,
     chase.bob.y - chase.bob.size - 13
   );
 
-  // Nome do sapo
-  drawCharacterName(
-    "Sapo",
-    chase.sapo.x,
-    chase.sapo.y - chase.sapo.size - 13
-  );
 } else {
+
   stopBobBark();
+
 }
 
 // Móveis e Jujuba no quarto da Likeily
@@ -5505,8 +5874,14 @@ drawEtLavanderia();
 drawEt2();
 drawEt3Zenia();
 
+// Sapo fugindo pela casa
+drawSapoFuga();
+
 // Personagem controlado
 drawPlayer();
+
+// Rodo equipado
+drawRodoLikeily();
 
 // Diálogo sempre por cima dos personagens
 if (currentRoom === "frente" && joseDialogueOpen) {
@@ -5555,6 +5930,8 @@ drawEtLavanderiaTeleportEffect();
 drawFirstGiftMessage();
 
 drawMensagemFragmento();
+
+drawMensagemRodo();
 
 animationId = requestAnimationFrame(gameLoop);
 }
@@ -5936,9 +6313,30 @@ et2DialogueOpen = false;
 et2Teleportando = false;
 et2TeleporteTempo = 0;
 et2Desapareceu = false;
+et2AguardandoRecompensa = false;
 
 nearEt3Zenia = false;
 et3ZeniaDialogueOpen = false;
+possuiRodo = false;
+mensagemRodoOpen = false;
+
+sapoFugindo = false;
+sapoChegouFrente = false;
+
+sapoFugaRoom = "quintalBob";
+sapoRotaIndex = 0;
+
+// Reinicia a posição do sapo
+chase.sapo.x = 320;
+chase.sapo.y = 180;
+chase.sapo.frame = 0;
+chase.sapo.timer = 0;
+
+// Reinicia a posição do Bob
+chase.bob.x = 170;
+chase.bob.y = 220;
+chase.bob.frame = 0;
+chase.bob.timer = 0;
 
 conversaEt3ZeniaTempo = 0;
 conversaEt3ZeniaIndex = 0;
@@ -6056,20 +6454,51 @@ if (giftVideoPlaying) {
   // ======================================
   // RECOMPENSA DO FRAGMENTO DA NAVE
   // ======================================
+if (mensagemRodoOpen) {
 
-  if (mensagemFragmentoOpen) {
+  event.preventDefault();
 
-    event.preventDefault();
+  if (
+    event.code === "Space" &&
+    !event.repeat
+  ) {
 
-    if (event.code === "Space" && !event.repeat) {
+    mensagemRodoOpen = false;
 
-      mensagemFragmentoOpen = false;
+    keys.clear();
 
-      keys.clear();
-    }
-
-    return;
   }
+
+  return;
+}
+  
+if (mensagemFragmentoOpen) {
+
+  event.preventDefault();
+
+  if (event.code === "Space" && !event.repeat) {
+
+    mensagemFragmentoOpen = false;
+
+    keys.clear();
+
+    // ET2 desaparece após entregar o fragmento
+    if (et2AguardandoRecompensa) {
+
+      et2AguardandoRecompensa = false;
+
+      et2Teleportando = true;
+      et2TeleporteTempo = 0;
+
+      nearEt2 = false;
+      et2DialogueOpen = false;
+
+    }
+  }
+
+  return;
+}
+
 
   // ======================================
   // INTERAÇÕES COM ESPAÇO
@@ -6081,46 +6510,84 @@ if (giftVideoPlaying) {
 
     if (event.repeat) return;
 
-// Conversar com ET3 e Zenia na sala
+// Conversar com ET3 na sala
 if (
   currentRoom === "sala" &&
   et2Desapareceu &&
   (nearEt3Zenia || et3ZeniaDialogueOpen)
 ) {
 
-  et3ZeniaDialogueOpen =
-    !et3ZeniaDialogueOpen;
+  if (et3ZeniaDialogueOpen) {
+
+    et3ZeniaDialogueOpen = false;
+
+    // Entrega o rodo apenas uma vez
+    if (!possuiRodo) {
+
+      possuiRodo = true;
+      mensagemRodoOpen = true;
+
+      keys.clear();
+
+    }
+
+  } else {
+
+    et3ZeniaDialogueOpen = true;
+
+  }
 
   return;
 }
 
 // Conversar com ET2 no quarto da Likeily
+
 if (
   currentRoom === "quartoLik" &&
   etLavanderiaDesapareceu &&
   !et2Desapareceu &&
   !et2Teleportando &&
+  !et2AguardandoRecompensa &&
   (nearEt2 || et2DialogueOpen)
 ) {
 
   if (et2DialogueOpen) {
 
+    // Fecha o diálogo
     et2DialogueOpen = false;
 
-    // Inicia o desaparecimento
-    et2Teleportando = true;
-    et2TeleporteTempo = 0;
+    // Entrega o segundo fragmento da nave
+    if (!naveFragmentos.has(2)) {
 
-    nearEt2 = false;
+      naveFragmentos.add(2);
+
+      // Abre a tela de recompensa
+      mensagemFragmentoOpen = true;
+
+      // Aguarda o fechamento da recompensa
+      et2AguardandoRecompensa = true;
+
+      nearEt2 = false;
+
+      keys.clear();
+
+    } else {
+
+      et2Teleportando = true;
+      et2TeleporteTempo = 0;
+
+    }
 
   } else {
 
+    // Abre o diálogo
     et2DialogueOpen = true;
 
   }
 
   return;
 }
+
 
     // Conversar com o ET na lavanderia
 if (
