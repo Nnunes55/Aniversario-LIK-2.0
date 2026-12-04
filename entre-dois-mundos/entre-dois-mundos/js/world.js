@@ -6505,6 +6505,7 @@ function updateEt1Final(deltaTime) {
     et1FinalAtivo = false;
     et1Pilotando = false;
     et1FinalConcluido = true;
+    iniciarFinalAniversario();
 
     keys.clear();
 
@@ -6688,6 +6689,585 @@ function drawEt1FinalDialogue() {
 
 }
 
+let festaAtiva = false;
+let festaEtapa = "espera";
+let festaTempo = 0;
+let festaAnimacao = 0;
+
+const musicaAniversario = new Audio(
+  "assets/music/parabens.mp3"
+);
+
+musicaAniversario.volume = 0.85;
+musicaAniversario.loop = false;
+
+const coresFesta = [
+  "#FF80AB",
+  "#FFD166",
+  "#A78BFA",
+  "#70D6FF",
+  "#95E1A3"
+];
+
+const confetesFesta = Array.from(
+  { length: 150 },
+  (_, i) => ({
+    x: Math.random() * 640,
+    y: Math.random() * 384,
+    speed: 25 + Math.random() * 65,
+    color: coresFesta[i % coresFesta.length]
+  })
+);
+function iniciarFinalAniversario() {
+  if (festaAtiva) return;
+
+  festaAtiva = true;
+  festaEtapa = "espera";
+  festaTempo = 0;
+  festaAnimacao = 0;
+
+  keys.clear();
+}
+
+function updateFinalAniversario(deltaTime) {
+  if (!festaAtiva) return;
+
+  festaTempo += deltaTime;
+  festaAnimacao += deltaTime;
+
+  if (
+    festaEtapa === "espera" &&
+    festaTempo >= 2000
+  ) {
+    festaEtapa = "escurecendo";
+    festaTempo = 0;
+  }
+
+  else if (
+    festaEtapa === "escurecendo" &&
+    festaTempo >= 3500
+  ) {
+    festaEtapa = "mensagem";
+    festaTempo = 0;
+
+    const music = document.getElementById(
+      "background-music"
+    );
+
+    if (music) music.pause();
+  }
+
+  else if (
+    festaEtapa === "mensagem" &&
+    festaTempo >= 6000
+  ) {
+    festaEtapa = "festa";
+    festaTempo = 0;
+
+    musicaAniversario.currentTime = 0;
+    musicaAniversario.play().catch(console.warn);
+  }
+
+  if (festaEtapa === "festa") {
+    for (const c of confetesFesta) {
+      c.y += c.speed * deltaTime / 1000;
+
+      if (c.y > H) {
+        c.y = -10;
+        c.x = Math.random() * W;
+      }
+    }
+  }
+}
+
+function drawTransicaoAniversario() {
+  if (!festaAtiva) return;
+
+  ctx.save();
+
+  if (festaEtapa === "escurecendo") {
+    const alpha = Math.min(festaTempo / 3500, 1);
+
+    ctx.fillStyle = `rgba(0,0,0,${alpha})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  if (festaEtapa === "mensagem") {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.globalAlpha = Math.max(0, Math.min(
+      festaTempo / 1500,
+      (6000 - festaTempo) / 1000,
+      1
+    ));
+
+    ctx.textAlign = "center";
+
+    ctx.font = "bold 24px monospace";
+    ctx.fillStyle = "#FFF2DF";
+
+    ctx.fillText(
+      "Que dia produtivo!",
+      W / 2,
+      H / 2 - 20
+    );
+
+    ctx.font = "bold 19px monospace";
+    ctx.fillStyle = "#D6B8FF";
+
+    ctx.fillText(
+      "Mas o melhor vem agora...",
+      W / 2,
+      H / 2 + 20
+    );
+
+    ctx.fillStyle = "#FF80AB";
+
+    ctx.fillText("♥", W / 2, H / 2 + 60);
+  }
+
+  ctx.restore();
+}
+function drawBalaoFesta(x, y, color, offset) {
+  y += Math.sin(festaAnimacao / 600 + offset) * 5;
+
+  ctx.save();
+
+  // Barbante
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = 1;
+
+  ctx.beginPath();
+  ctx.moveTo(x, y + 18);
+  ctx.quadraticCurveTo(x - 8, y + 40, x, y + 55);
+  ctx.stroke();
+
+  // Balão
+  ctx.fillStyle = color;
+
+  ctx.beginPath();
+  ctx.ellipse(x, y, 15, 19, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Reflexo
+  ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.fillRect(x - 8, y - 10, 5, 8);
+
+  // Nó
+  ctx.fillStyle = color;
+  ctx.fillRect(x - 3, y + 18, 6, 4);
+
+  ctx.restore();
+}
+function drawBoloAniversario(x, y) {
+  ctx.save();
+
+  // Mesa
+  ctx.fillStyle = "#79516D";
+  ctx.fillRect(x - 85, y, 12, 55);
+  ctx.fillRect(x + 73, y, 12, 55);
+
+  // Toalha
+  ctx.fillStyle = "#F4D5E7";
+  ctx.fillRect(x - 105, y, 210, 22);
+
+  ctx.fillStyle = "#D992BA";
+  ctx.fillRect(x - 105, y + 17, 210, 5);
+
+  // Prato
+  ctx.fillStyle = "#FFF1DA";
+  ctx.fillRect(x - 84, y - 5, 168, 8);
+
+  const andares = [
+    { width: 150, height: 29, color: "#E99AB9" },
+    { width: 115, height: 25, color: "#F4BBD3" },
+    { width: 78, height: 23, color: "#E99AB9" }
+  ];
+
+  let altura = y - 5;
+
+  for (const andar of andares) {
+    altura -= andar.height;
+
+    const esquerda = x - andar.width / 2;
+
+    ctx.fillStyle = andar.color;
+
+    ctx.fillRect(
+      esquerda,
+      altura,
+      andar.width,
+      andar.height
+    );
+
+    // Cobertura
+    ctx.fillStyle = "#FFF1DF";
+    ctx.fillRect(esquerda, altura, andar.width, 7);
+
+    for (let i = 5; i < andar.width - 5; i += 12) {
+      ctx.fillRect(esquerda + i, altura + 5, 6, 9);
+    }
+
+    // Chocolate
+    ctx.fillStyle = "#92536D";
+
+    ctx.fillRect(
+      esquerda,
+      altura + andar.height - 5,
+      andar.width,
+      5
+    );
+
+    // Corações
+    ctx.fillStyle = "#C84F80";
+    ctx.font = "12px monospace";
+    ctx.textAlign = "center";
+
+    for (let i = 16; i < andar.width - 8; i += 24) {
+      ctx.fillText("♥", esquerda + i, altura + 19);
+    }
+  }
+
+  // Velas animadas
+  for (let i = 0; i < 5; i++) {
+    const velaX = x - 28 + i * 14;
+
+    ctx.fillStyle = coresFesta[i];
+    ctx.fillRect(velaX, altura - 17, 5, 17);
+
+    const chama = Math.sin(festaAnimacao / 100 + i);
+
+    ctx.shadowColor = "#FFCF63";
+    ctx.shadowBlur = 15;
+
+    ctx.fillStyle = "#FFAA42";
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+      velaX + 2.5,
+      altura - 23,
+      3,
+      6 + chama,
+      0, 0, Math.PI * 2
+    );
+
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "#FFF4A0";
+    ctx.fillRect(velaX + 1, altura - 25, 3, 5);
+  }
+
+  ctx.restore();
+}
+const convidadosFesta = [
+  ["Et.png", "ET1", 100, 180, 90, 1],
+  ["Et2.png", "ET2", 185, 180, 95, 1],
+  ["NathanChapeuEt.png", "Nathan", 270, 180, 100, 1],
+  ["Likeily.png", "Likeily", 365, 180, 100, 2],
+  ["Zenia.png", "Zenia", 450, 180, 100, 1],
+  ["Et3.png", "ET3", 535, 180, 100, 1],
+  ["Et4.png", "ET4", 100, 295, 105, 1],
+  ["Bob.png", "Bob", 160, 345, 55, 4],
+  ["Jose.png", "José", 230, 345, 45, 1],
+  ["Jujuba.png", "Jujuba", 305, 355, 55, 1],
+  ["Branquinha.png", "Branquinha", 390, 345, 55, 1],
+  ["Gato laranja.png", "", 475, 345, 50, 4],
+  ["Sapo.png", "Sapo", 550, 335, 40, 2]
+].map(([arquivo, nome, x, y, altura, frames]) => {
+  const sprite = new Image();
+
+  sprite.src = "assets/characters/sprintes/" + arquivo;
+
+  return {
+    sprite,
+    nome,
+    x,
+    y,
+    altura,
+    frames
+  };
+});
+
+function drawConvidadosAniversario() {
+  convidadosFesta.forEach((c, i) => {
+    if (!c.sprite.complete || !c.sprite.naturalWidth) {
+      return;
+    }
+
+    const frameWidth =
+      c.sprite.naturalWidth / c.frames;
+
+    const frameHeight = c.sprite.naturalHeight;
+
+    const width =
+      c.altura * frameWidth / frameHeight;
+
+    const pulo = musicaAniversario.paused
+      ? 0
+      : Math.abs(
+          Math.sin(festaAnimacao / 200 + i)
+        ) * 5;
+
+    const frame = musicaAniversario.paused
+      ? 0
+      : Math.floor(festaAnimacao / 220) % c.frames;
+
+    ctx.save();
+
+    ctx.imageSmoothingEnabled = false;
+
+    ctx.drawImage(
+      c.sprite,
+      frame * frameWidth,
+      0,
+      frameWidth,
+      frameHeight,
+      Math.round(c.x - width / 2),
+      Math.round(c.y - c.altura - pulo),
+      width,
+      c.altura
+    );
+
+    ctx.restore();
+
+    if (c.nome) {
+      drawCharacterName(
+        c.nome,
+        c.x,
+        c.y - c.altura - 10 - pulo
+      );
+    }
+  });
+}
+let faixaAniversarioTempo = 0;
+
+function drawFaixaAniversario() {
+  const duracao = musicaAniversario.duration;
+  const atual = musicaAniversario.currentTime;
+
+  const mostrar =
+    musicaAniversario.ended ||
+    (
+      Number.isFinite(duracao) &&
+      atual > 0 &&
+      duracao - atual <= 8
+    );
+
+  if (!mostrar) return;
+
+  if (!faixaAniversarioTempo) {
+    faixaAniversarioTempo = festaAnimacao;
+  }
+
+  const progresso = Math.min(
+    (festaAnimacao - faixaAniversarioTempo) / 1600,
+    1
+  );
+
+  const ease = 1 - Math.pow(1 - progresso, 3);
+
+  const y = -110 + ease * 125;
+
+  const width = 500;
+  const height = 78;
+  const x = W / 2 - width / 2;
+
+  ctx.save();
+
+  // Pontas da faixa
+  ctx.fillStyle = "#914267";
+
+  ctx.beginPath();
+  ctx.moveTo(x - 25, y + 15);
+  ctx.lineTo(x + 40, y + 15);
+  ctx.lineTo(x + 40, y + 90);
+  ctx.lineTo(x - 25, y + 90);
+  ctx.lineTo(x - 10, y + 52);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(x + width + 25, y + 15);
+  ctx.lineTo(x + width - 40, y + 15);
+  ctx.lineTo(x + width - 40, y + 90);
+  ctx.lineTo(x + width + 25, y + 90);
+  ctx.lineTo(x + width + 10, y + 52);
+  ctx.closePath();
+  ctx.fill();
+
+  // Sombra
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.fillRect(x + 5, y + 6, width, height);
+
+  // Faixa rosa
+  ctx.fillStyle = "#B85C91";
+  ctx.fillRect(x, y, width, height);
+
+  // Borda dourada
+  ctx.strokeStyle = "#FFE0A3";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x, y, width, height);
+
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 6, y + 6, width - 12, height - 12);
+
+  // Texto
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.fillStyle = "#FFF2DF";
+  ctx.font = "bold 26px monospace";
+
+  ctx.fillText(
+    "FELIZ ANIVERSÁRIO!",
+    W / 2,
+    y + 29
+  );
+
+  ctx.fillStyle = "#FFE0A3";
+  ctx.font = "bold 16px monospace";
+
+
+  ctx.restore();
+}
+function drawCenarioAniversario() {
+  ctx.save();
+
+  // Parede
+  ctx.fillStyle = "#604365";
+  ctx.fillRect(0, 0, W, H);
+
+  // Piso quadriculado
+  for (let y = 64; y < H; y += 32) {
+    for (let x = 0; x < W; x += 32) {
+      ctx.fillStyle =
+        (x / 32 + y / 32) % 2 === 0
+          ? "#EBC9DA"
+          : "#DDB5CD";
+
+      ctx.fillRect(x, y, 32, 32);
+    }
+  }
+
+  // Rodapé
+  ctx.fillStyle = "#986D91";
+  ctx.fillRect(0, 60, W, 8);
+
+  // Cordão de bandeirinhas
+  ctx.strokeStyle = "#FFE2A3";
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.moveTo(0, 15);
+  ctx.quadraticCurveTo(W / 2, 85, W, 15);
+  ctx.stroke();
+
+  for (let i = 0; i < 18; i++) {
+    const x = 18 + i * 36;
+    const p = x / W;
+    const y = 15 + 140 * p * (1 - p);
+
+    ctx.fillStyle = coresFesta[i % coresFesta.length];
+
+    ctx.beginPath();
+    ctx.moveTo(x - 10, y);
+    ctx.lineTo(x + 10, y);
+    ctx.lineTo(x, y + 20);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Balões dos dois lados
+  for (let i = 0; i < 5; i++) {
+    drawBalaoFesta(
+      20 + i * 15,
+      65 + Math.sin(i * 2) * 20,
+      coresFesta[i],
+      i
+    );
+
+    drawBalaoFesta(
+      W - 20 - i * 15,
+      65 + Math.sin(i * 2) * 20,
+      coresFesta[4 - i],
+      i + 5
+    );
+  }
+
+  // Presentes
+  for (let i = 0; i < 6; i++) {
+    const x = i < 3
+      ? 25 + i * 32
+      : W - 55 - (i - 3) * 32;
+
+    const y = 300 - (i % 2) * 15;
+
+    ctx.fillStyle = coresFesta[i % 5];
+    ctx.fillRect(x, y, 28, 28);
+
+    ctx.fillStyle = "#FFE0A3";
+    ctx.fillRect(x + 11, y, 6, 28);
+    ctx.fillRect(x, y + 10, 28, 6);
+
+    ctx.fillStyle = "#FFF2DF";
+    ctx.fillRect(x - 2, y - 3, 32, 5);
+  }
+
+  // Personagens
+  drawConvidadosAniversario();
+
+  // Bolo
+  drawBoloAniversario(W / 2, 260);
+
+  // Confetes
+  for (const c of confetesFesta) {
+    ctx.save();
+
+    ctx.translate(c.x, c.y);
+    ctx.rotate(festaAnimacao / 500 + c.x);
+
+    ctx.fillStyle = c.color;
+    ctx.fillRect(0, 0, 3, 6);
+
+    ctx.restore();
+  }
+
+  // Faixa final
+  drawFaixaAniversario();
+
+  // Caso o navegador bloqueie a música
+  if (
+    musicaAniversario.paused &&
+    !musicaAniversario.ended
+  ) {
+    ctx.fillStyle = "#382B43";
+    ctx.fillRect(W / 2 - 160, H - 27, 320, 23);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 11px monospace";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+      "APERTE ESPAÇO PARA INICIAR A MÚSICA",
+      W / 2,
+      H - 12
+    );
+  }
+
+  // Entrada suave do cenário
+  if (festaTempo < 1800) {
+    ctx.fillStyle =
+      `rgba(0,0,0,${1 - festaTempo / 1800})`;
+
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  ctx.restore();
+}
+
 // ======================================
 // LOOP PRINCIPAL
 // ======================================
@@ -6702,6 +7282,18 @@ function gameLoop(timestamp = 0) {
 
   lastFrameTime = timestamp;
 
+  updateFinalAniversario(deltaTime);
+
+if (festaAtiva && festaEtapa === "festa") {
+
+  drawCenarioAniversario();
+
+  animationId = requestAnimationFrame(gameLoop);
+
+  return;
+}
+
+
   // Atualiza o jogador
 if (
   !giftMessageOpen &&
@@ -6711,6 +7303,7 @@ if (
   !RhythmGame.isActive() &&
   !montagemNaveOpen &&
   !et1FinalAtivo
+  && !festaAtiva
 ) {
 
   updatePlayer(deltaTime);
@@ -6884,6 +7477,7 @@ drawMensagemFragmento();
 
 drawMensagemRodo();
 drawMontagemNave();
+drawTransicaoAniversario();
 
 animationId = requestAnimationFrame(gameLoop);
 }
@@ -7215,6 +7809,14 @@ function drawLikeilyRoomFurniture() {
 // ======================================
 
 function startWorld() {
+  festaAtiva = false;
+festaEtapa = "espera";
+festaTempo = 0;
+festaAnimacao = 0;
+faixaAniversarioTempo = 0;
+
+musicaAniversario.pause();
+musicaAniversario.currentTime = 0;
   // Esconde as outras telas
   [
     "intro-screen",
@@ -7376,6 +7978,33 @@ const movementKeys = new Set([
 ]);
 
 document.addEventListener("keydown", event => {
+  // Atalho temporário para testar a festa
+if (event.code === "F8") {
+  event.preventDefault();
+
+  iniciarFinalAniversario();
+
+  return;
+}
+
+// Bloquear movimentação durante a festa
+if (festaAtiva) {
+  event.preventDefault();
+
+  keys.clear();
+
+  if (
+    festaEtapa === "festa" &&
+    event.code === "Space" &&
+    musicaAniversario.paused &&
+    !musicaAniversario.ended
+  ) {
+    musicaAniversario.play().catch(console.warn);
+  }
+
+  return;
+}
+
 
   if (RhythmGame.handleKeyDown(event)) {
   return;
