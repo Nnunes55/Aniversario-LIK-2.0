@@ -1,4 +1,3 @@
-```html
 <!doctype html>
 <html lang="pt-BR">
   <head>
@@ -20,22 +19,20 @@
   </head>
   <body>
     <div class="stars" aria-hidden="true"></div>
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Início"
-        >♥ <span>ENTRE DOIS MUNDOS</span></a
-      >
-      <div class="hud">
-        <span id="heart-count">♥ 0</span>
-        <button
-          id="music-toggle"
-          class="small-button"
-          type="button"
-          aria-pressed="false"
-        >
-          ♫ Música: off
-        </button>
-      </div>
-    </header>
+    <header class="topbar" style="justify-content: flex-end;">
+  <div class="hud">
+    <span id="heart-count" style="display: none;">♥ 0</span>
+
+    <button
+      id="music-toggle"
+      class="small-button"
+      type="button"
+      aria-pressed="false"
+    >
+      ♫ Música: off
+    </button>
+  </div>
+</header>
 
     <main id="game" class="game-shell">
       <section id="intro-screen" class="screen intro-screen active">
@@ -45,7 +42,7 @@
           <p class="eyebrow">UMA AVENTURA FEITA SÓ PARA VOCÊ</p>
           <div class="big-heart" aria-hidden="true">♥</div>
           <h1>Feliz Aniversário!<br /></h1>
-          <p class="subtitle">Meu maior presente é você!</p>
+          <p class="subtitle">Você é a protagonista da sua propria história!</p>
           <p class="intro-copy">
             Oi, Bombom. Ta preparada para saber o que eu aprontei para você? Começe a aventura e descubra.
           </p>
@@ -66,13 +63,23 @@
         </div>
 
         <div class="character-grid">
-          <button class="character-card" data-character="nathan" type="button">
+          <button
+            class="character-card character-locked"
+            data-character="nathan"
+            type="button"
+            disabled
+          >
             <div class="character-avatar">
               <img src="assets/characters/nathan.jpg" alt="Nathan">
+
+              <div class="character-lock">🔒</div>
             </div>
+
             <h3>NATHAN</h3>
-            <p>O aventureiro barbudo</p>
-            <span class="character-select-label">SELECIONAR</span>
+
+            <p>Ele não é o protagonista dessa história!</p>
+
+            <span class="character-select-label">BLOQUEADO</span>
           </button>
 
           <button class="character-card" data-character="likeily" type="button">

@@ -441,3 +441,245 @@ h2 { font-size:clamp(16px, 3vw, 25px); color:#6c579c; }
 #rhythm-result p {
   font-size: clamp(14px, 2vw, 22px);
 }
+/* ===================================
+   AJUSTE DO JOGO SEM ROLAGEM
+=================================== */
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+/* Barra superior */
+.topbar {
+  flex-shrink: 0;
+  padding: 12px 24px;
+}
+
+/* Área principal */
+.game-shell {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0 16px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Telas do jogo */
+.screen {
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.screen.active {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Tela inicial */
+.intro-screen {
+  padding: 10px;
+}
+
+.intro-card {
+  width: min(580px, 95%);
+  padding: clamp(16px, 3vh, 35px);
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.intro-card h1 {
+  font-size: clamp(22px, 4.5vh, 42px);
+  line-height: 1.5;
+  margin: 12px 0;
+}
+
+.intro-card .big-heart {
+  font-size: clamp(30px, 6vh, 60px);
+  margin: 8px 0;
+}
+
+.intro-card .subtitle,
+.intro-card .intro-copy {
+  font-size: clamp(12px, 2vh, 16px);
+  margin: 10px 0;
+}
+
+.intro-card .tiny-note {
+  margin: 12px 0 0;
+  font-size: 11px;
+}
+
+/* Seleção de personagens */
+.character-grid {
+  margin: 12px 0;
+}
+
+.character-avatar {
+  height: clamp(80px, 22vh, 180px);
+}
+
+.character-avatar img {
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* Cenário do jogo */
+.world-screen {
+  gap: 8px;
+  padding: 0;
+}
+
+.world-heading {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.world-heading h2 {
+  margin: 5px 0;
+}
+
+.world-heading p {
+  margin: 5px 0;
+}
+
+/* Canvas proporcional à tela */
+.game-frame {
+  width: min(100%, calc((100dvh - 230px) * 1.6667));
+  max-width: 1100px;
+  margin: 0 auto;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 640 / 384;
+  image-rendering: pixelated;
+}
+
+.game-instructions {
+  margin: 5px 0;
+}
+
+.world-message {
+  margin: 5px 0;
+}
+
+/* Rodapé */
+.footer {
+  flex-shrink: 0;
+  padding: 8px;
+  margin: 0;
+  font-size: 11px;
+}
+
+/* Permite ler a carta final em telas menores */
+.ending-card,
+.story-card {
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+/* Ajuste para monitores com pouca altura */
+@media (max-height: 750px) {
+  .intro-card {
+    padding: 18px 24px;
+  }
+
+  .intro-card h1 {
+    font-size: 28px;
+  }
+
+  .intro-card .big-heart {
+    font-size: 35px;
+  }
+
+  .intro-card .eyebrow {
+    font-size: 9px;
+  }
+
+  .pixel-button {
+    padding: 12px 18px;
+  }
+
+  .world-heading p {
+    font-size: 12px;
+  }
+
+  .topbar {
+    padding: 8px 20px;
+  }
+
+  .footer {
+    padding: 5px;
+  }
+}
+/* ===================================
+   NATHAN BLOQUEADO
+=================================== */
+
+.character-card.character-locked {
+  position: relative;
+  cursor: not-allowed;
+  background: #252238;
+  border-color: #555064;
+  opacity: 0.8;
+  transform: none;
+}
+
+.character-locked .character-avatar {
+  position: relative;
+  overflow: hidden;
+}
+
+.character-locked .character-avatar img {
+  filter: grayscale(100%) brightness(45%);
+}
+
+.character-lock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 45px;
+  z-index: 2;
+}
+
+.character-locked h3 {
+  color: #aaa3b5;
+}
+
+.character-locked p {
+  color: #d1c5d8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.character-locked .character-select-label {
+  color: #ff8585;
+}
+
+.character-card.character-locked:hover {
+  transform: none;
+  border-color: #555064;
+  box-shadow: none;
+}

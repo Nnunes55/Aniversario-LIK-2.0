@@ -5842,6 +5842,7 @@ if (distanciaLikeily < 75) {
     if (sapoFugaRoom === "frente") {
 
       sapoChegouFrente = true;
+      iniciarNaveFoto();
       sapoFugindo = false;
       sapo.frame = 0;
 
@@ -6963,20 +6964,35 @@ function drawBoloAniversario(x, y) {
   ctx.restore();
 }
 const convidadosFesta = [
-  ["Et.png", "ET1", 100, 180, 90, 1],
-  ["Et2.png", "ET2", 185, 180, 95, 1],
-  ["NathanChapeuEt.png", "Nathan", 270, 180, 100, 1],
-  ["Likeily.png", "Likeily", 365, 180, 100, 2],
-  ["Zenia.png", "Zenia", 450, 180, 100, 1],
-  ["Et3.png", "ET3", 535, 180, 100, 1],
-  ["Et4.png", "ET4", 100, 295, 105, 1],
-  ["Bob.png", "Bob", 160, 345, 55, 4],
-  ["Jose.png", "José", 230, 345, 45, 1],
-  ["Jujuba.png", "Jujuba", 305, 355, 55, 1],
-  ["Branquinha.png", "Branquinha", 390, 345, 55, 1],
-  ["Gato laranja.png", "", 475, 345, 50, 4],
-  ["Sapo.png", "Sapo", 550, 335, 40, 2]
+
+  // Primeira fileira
+  ["Likenia.png", "Likenia", 65, 170, 95, 1],
+  ["Likaele.png", "Likaele", 150, 170, 95, 1],
+  ["Lano.png", "Lano", 235, 170, 95, 1],
+  ["likeily.png", "Likeily", 320, 170, 95, 1],
+  ["Gerson.png", "Gerson", 405, 170, 95, 1],
+  ["Eduardo.png", "Eduardo", 490, 170, 95, 1],
+  ["Zenia.png", "Zenia", 575, 170, 95, 1],
+
+  // Segunda fileira
+  ["Et.png", "ET1", 45, 280, 85, 1],
+  ["Et2.png", "ET2", 115, 280, 85, 1],
+  ["NathanChapeuEt.png", "Nathan", 185, 280, 100, 1],
+
+  ["Edicleuma.png", "Edicleuma", 455, 280, 100, 2],
+  ["Et3.png", "ET3", 525, 280, 85, 1],
+  ["Et4.png", "ET4", 595, 280, 95, 1],
+
+  // Animais na frente
+  ["Bob.png", "Bob", 75, 360, 55, 4],
+  ["Jose.png", "José", 175, 360, 45, 1],
+  ["Jujuba.png", "Jujuba", 265, 360, 50, 1],
+  ["Branquinha.png", "Branquinha", 375, 360, 50, 1],
+  ["Gato laranja.png", "", 475, 360, 50, 4],
+  ["Sapo.png", "Sapo", 565, 360, 40, 2]
+
 ].map(([arquivo, nome, x, y, altura, frames]) => {
+
   const sprite = new Image();
 
   sprite.src = "assets/characters/sprintes/" + arquivo;
@@ -6989,6 +7005,7 @@ const convidadosFesta = [
     altura,
     frames
   };
+
 });
 
 function drawConvidadosAniversario() {
@@ -7220,7 +7237,7 @@ function drawCenarioAniversario() {
   drawConvidadosAniversario();
 
   // Bolo
-  drawBoloAniversario(W / 2, 260);
+  drawBoloAniversario(W / 2, 280);
 
   // Confetes
   for (const c of confetesFesta) {
@@ -7266,6 +7283,266 @@ function drawCenarioAniversario() {
   }
 
   ctx.restore();
+}
+
+// ======================================
+// NAVE ESPACIAL NO QUINTAL DA FRENTE
+// ======================================
+
+let naveFotoAtiva = false;
+let naveFotoJaApareceu = false;
+let naveFotoTempo = 0;
+let naveFotoFlash = 0;
+let naveFotoQuantidade = 0;
+
+const naveFoto = {
+  x: -100,
+  y: 95,
+  width: 110,
+  height: 65
+};
+
+function iniciarNaveFoto() {
+
+  if (naveFotoJaApareceu) return;
+
+  naveFotoAtiva = true;
+  naveFotoJaApareceu = true;
+
+  naveFotoTempo = 0;
+  naveFotoFlash = 0;
+  naveFotoQuantidade = 0;
+
+  naveFoto.x = -100;
+  naveFoto.y = 95;
+
+}
+function updateNaveFoto(deltaTime) {
+
+  if (!naveFotoAtiva) return;
+  if (currentRoom !== "frente") return;
+
+  naveFotoTempo += deltaTime;
+
+  naveFotoFlash = Math.max(
+    0,
+    naveFotoFlash - deltaTime
+  );
+
+  // Entrada da nave
+  if (naveFotoTempo < 2000) {
+
+    const progresso = naveFotoTempo / 2000;
+
+    naveFoto.x =
+      -100 + (W / 2 + 100) * progresso;
+
+  }
+
+  // Nave parada tirando fotos
+  else if (naveFotoTempo < 5000) {
+
+    naveFoto.x = W / 2;
+
+    const tempoFoto = naveFotoTempo - 2000;
+
+    const quantidade = Math.min(
+      3,
+      Math.floor(tempoFoto / 850) + 1
+    );
+
+    if (quantidade > naveFotoQuantidade) {
+
+      naveFotoQuantidade = quantidade;
+
+      // Flash da câmera
+      naveFotoFlash = 180;
+
+    }
+
+  }
+
+  // Nave acelera e vai embora
+  else {
+
+    const tempoSaida =
+      (naveFotoTempo - 5000) / 1000;
+
+    naveFoto.x =
+      W / 2 + tempoSaida * 180 +
+      tempoSaida * tempoSaida * 100;
+
+    naveFoto.y = Math.max(
+      -100,
+      95 - tempoSaida * 30
+    );
+
+    if (naveFoto.x > W + 120) {
+
+      naveFotoAtiva = false;
+
+    }
+
+  }
+
+}
+function drawNaveFoto() {
+
+  if (!naveFotoAtiva) return;
+  if (currentRoom !== "frente") return;
+
+  const x = naveFoto.x;
+
+  const y = naveFoto.y +
+    Math.sin(naveFotoTempo / 180) * 4;
+
+  ctx.save();
+
+  // Sombra no chão
+  ctx.fillStyle = "rgba(0,0,0,0.18)";
+
+  ctx.beginPath();
+  ctx.ellipse(
+    x, y + 75,
+    45, 12,
+    0, 0, Math.PI * 2
+  );
+  ctx.fill();
+
+  // Luz inferior
+  const luz = ctx.createLinearGradient(
+    x, y + 15,
+    x, y + 100
+  );
+
+  luz.addColorStop(0, "rgba(100,255,200,0.5)");
+  luz.addColorStop(1, "rgba(100,255,200,0)");
+
+  ctx.fillStyle = luz;
+
+  ctx.beginPath();
+  ctx.moveTo(x - 15, y + 15);
+  ctx.lineTo(x + 15, y + 15);
+  ctx.lineTo(x + 60, y + 100);
+  ctx.lineTo(x - 60, y + 100);
+  ctx.closePath();
+  ctx.fill();
+
+  // Cúpula verde
+  ctx.fillStyle = "#82D9B0";
+
+  ctx.beginPath();
+  ctx.ellipse(
+    x, y - 12,
+    25, 26,
+    0, 0, Math.PI * 2
+  );
+  ctx.fill();
+
+  ctx.strokeStyle = "#345D59";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Reflexo da cúpula
+  ctx.fillStyle = "#D9FFF0";
+  ctx.fillRect(x - 14, y - 29, 6, 13);
+
+  // Parte inferior da nave
+  ctx.fillStyle = "#45576E";
+
+  ctx.beginPath();
+  ctx.ellipse(
+    x, y + 12,
+    48, 15,
+    0, 0, Math.PI * 2
+  );
+  ctx.fill();
+
+  // Disco metálico
+  ctx.fillStyle = "#AABBC9";
+
+  ctx.beginPath();
+  ctx.ellipse(
+    x, y,
+    55, 17,
+    0, 0, Math.PI * 2
+  );
+  ctx.fill();
+
+  ctx.strokeStyle = "#39485B";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Reflexo metálico
+  ctx.fillStyle = "#DCE7ED";
+
+  ctx.beginPath();
+  ctx.ellipse(
+    x, y - 5,
+    42, 7,
+    0, 0, Math.PI * 2
+  );
+  ctx.fill();
+
+  // Luzes piscando
+  const cores = [
+    "#FFD166",
+    "#70FFD6",
+    "#C38AFF"
+  ];
+
+  for (let i = 0; i < 7; i++) {
+
+    const luzX = x - 42 + i * 14;
+
+    const luzY =
+      y + 7 + Math.sin(i * Math.PI / 6) * 5;
+
+    const corIndex =
+      (i + Math.floor(naveFotoTempo / 150)) % 3;
+
+    ctx.fillStyle = cores[corIndex];
+
+    ctx.shadowColor = cores[corIndex];
+    ctx.shadowBlur = 8;
+
+    ctx.fillRect(luzX, luzY, 7, 4);
+
+  }
+
+  ctx.shadowBlur = 0;
+
+  // Câmera fotográfica inferior
+  ctx.fillStyle = "#292D38";
+  ctx.fillRect(x - 8, y + 20, 16, 10);
+
+  ctx.fillStyle = naveFotoFlash > 0
+    ? "#FFFFFF"
+    : "#8AB9D6";
+
+  ctx.fillRect(x - 4, y + 22, 8, 6);
+
+  ctx.restore();
+
+}
+function drawNaveFotoFlash() {
+
+  if (!naveFotoAtiva) return;
+  if (currentRoom !== "frente") return;
+  if (naveFotoFlash <= 0) return;
+
+  ctx.save();
+
+  const intensidade =
+    (naveFotoFlash / 180) * 0.75;
+
+  ctx.fillStyle =
+    `rgba(255,255,255,${intensidade})`;
+
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.restore();
+
 }
 
 // ======================================
@@ -7326,6 +7603,7 @@ updateEt4Proximity();
 updateMontagemNave(deltaTime);
 updateEt1Final(deltaTime);
 updateSapoFuga(deltaTime);
+updateNaveFoto(deltaTime);
   // Desenha o cômodo atual
  
 drawRoom();
@@ -7420,6 +7698,7 @@ drawSapoFuga();
 
 // Personagem controlado
 drawPlayer();
+drawNaveFoto();
 
 // Rodo equipado
 drawRodoLikeily();
@@ -7478,6 +7757,8 @@ drawMensagemFragmento();
 drawMensagemRodo();
 drawMontagemNave();
 drawTransicaoAniversario();
+
+drawNaveFotoFlash();
 
 animationId = requestAnimationFrame(gameLoop);
 }
@@ -7814,6 +8095,11 @@ festaEtapa = "espera";
 festaTempo = 0;
 festaAnimacao = 0;
 faixaAniversarioTempo = 0;
+naveFotoAtiva = false;
+naveFotoJaApareceu = false;
+naveFotoTempo = 0;
+naveFotoFlash = 0;
+naveFotoQuantidade = 0;
 
 musicaAniversario.pause();
 musicaAniversario.currentTime = 0;
